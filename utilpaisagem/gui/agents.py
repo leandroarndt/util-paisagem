@@ -91,19 +91,24 @@ class Downloader(object):
             self._wait_download()
 
     def add_tile(self, index, resolution=DOWNLOAD_RES, single=False):
-        self.download_queue.put_nowait(Tile(
+        tile = Tile(
             index,
             resolution=resolution,
             upstream_queue=self.upstream_queue,
             single=single
-        ))
+        )
+        if tile in self.download_queue.queue:
+            self.upstream_queue.put_nowait(format_status(
+                _('Tile {index} already in the queue.').format(index=index),
+                self,
+            ))
+            return
+        self.download_queue.put_nowait(tile)
         self.upstream_queue.put_nowait(format_status(
             _('Tile {index} added to download queue.').format(index=index),
-            self
+            self,
         ))
-
-    # def add_region(self, )
-
+            
     def download(self):
         while self.download_manager.queue:
             self.download_queue.put_nowait(self.download_manager.queue.pop(0))
