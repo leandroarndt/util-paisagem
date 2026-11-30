@@ -104,7 +104,7 @@ class Settings(object):
             40100: DOWNLOAD_RES,
         }
         host:str = 'localhost'
-        port:int = 5000
+        port:int = 5999
         following_interval:int = 10000
         connection_timeout:float = 1.0
         renewal_age:int = 365
@@ -134,7 +134,7 @@ class Settings(object):
         40100: DOWNLOAD_RES,
     }
     host:str = 'localhost'
-    port:int = 5000
+    port:int = 5999
     following_interval:int = 10000
     connection_timeout:float = 1.0
     renewal_age:int = 365

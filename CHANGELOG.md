@@ -1,5 +1,10 @@
 # Útil paisagem changelog
 
+## NEXT
+
+- Change default telnet port to 5999 in order to avoid conflicts.
+- If single tile download is commanded, but the same tile is already queued (same index and resolution), it is not added again.
+
 ## 0.7.0
 
 - Load FlightGear XML route files.
