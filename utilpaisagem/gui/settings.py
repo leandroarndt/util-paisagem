@@ -171,6 +171,8 @@ class SettingsWindow(object):
     detail_tile_label:ttk.Label
     detail_tile_entry:ttk.Spinbox
     ux_frame:ttk.LabelFrame
+    zoom_selected_var:tk.BooleanVar
+    zoom_selected_input:ttk.Checkbutton
     translations_var:tk.BooleanVar
     translations_input:ttk.Checkbutton
     buttons_frame:ttk.Frame
@@ -604,18 +606,28 @@ class SettingsWindow(object):
             self.interface_tab,
             text=_('User experience'),
             padding=PADDING,
+        ) 
+        self.zoom_selected_var = tk.BooleanVar(
+            self.ux_frame,
+            value=self.settings.zoom_selected,
+        )
+        self.zoom_selected_input = ttk.Checkbutton(
+            self.ux_frame,
+            text=_('Zoom on selected tile.'),
+            variable=self.zoom_selected_var,
         )
         self.translations_var = tk.BooleanVar(
             self.ux_frame,
-            value=self.settings.download_translations
+            value=self.settings.download_translations,
         )
         self.translations_input = ttk.Checkbutton(
             self.ux_frame,
             text=_('Automatically download new translations.'),
             variable=self.translations_var,
         )
-        self.translations_input.grid(column=0, row=0, sticky=tk.W)
-        self.detail_frame.grid(column=0, row=0, sticky=tk.W+tk.E)
+        self.zoom_selected_input.grid(column=0, row=0, sticky=tk.W)
+        self.translations_input.grid(column=0, row=1, sticky=tk.W)
+        self.detail_frame.grid(column=0, row=1, sticky=tk.W+tk.E)
         self.ux_frame.grid(column=0, row=1, sticky=tk.W+tk.E)
         # Buttons
         self.buttons_frame = ttk.Frame(self.window, padding=PADDING)
@@ -837,6 +849,7 @@ class SettingsWindow(object):
                 title=_('Invalid value'),
                 message=_('Invalid value in scenery tile visualization configuration. Please inform an integer value.')
             )
+        self.settings.zoom_selected = self.zoom_selected_var.get()
         self.settings.download_translations = self.translations_var.get()
     
     def apply_and_close(self):

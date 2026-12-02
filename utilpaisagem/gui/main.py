@@ -595,7 +595,7 @@ class MainWindow(object):
             what_var[what].set(str(self.__dict__[what]))
             return
         if what in ['lat', 'lon']:
-            self.select_tile(mark=True, set_index=True)
+            self.select_tile(mark=True, set_index=True, fit_map=self.settings.zoom_selected)
     
     def int_input_focus_out(self, what:str, event:tk.Event):
         what_var = {
@@ -608,7 +608,7 @@ class MainWindow(object):
             what_var[what].set(str(self.__dict__[what]))
             return
         if what == 'index':
-            self.select_tile(mark=False, set_index=False)
+            self.select_tile(mark=False, set_index=False, fit_map=self.settings.zoom_selected)
 
     # Map and route operations
 
@@ -798,7 +798,7 @@ class MainWindow(object):
             self.lat_var.set(str(self.lat))
             self.lon_var.set(str(self.lon))
             self.place_marker(marker)
-            self.select_tile(mark=False, set_index=True)
+            self.select_tile(mark=False, set_index=True, fit_map=self.settings.zoom_selected)
             self.upstream_queue.put_nowait(format_status(
                 _('"{address}" found at {lat},{lon} using {using}.').format(
                     address=self.search_var.get(),
@@ -824,13 +824,13 @@ class MainWindow(object):
         self.lat, self.lon = coords
         self.lat_var.set(str(coords[0]))
         self.lon_var.set(str(coords[1]))
-        self.select_tile(mark=False, set_index=True)
+        self.select_tile(mark=False, set_index=True, fit_map=self.settings.zoom_selected)
     
     def right_click_add_waypoint(self, coords:tuple[float]):
         self.lat, self.lon = coords
         self.lat_var.set(str(coords[0]))
         self.lon_var.set(str(coords[1]))
-        self.select_tile(mark=True, set_index=True)
+        self.select_tile(mark=True, set_index=True, fit_map=self.settings.zoom_selected)
         self.add_waypoint(self.marker)
 
     def select_waypoint(self, event):
@@ -849,7 +849,7 @@ class MainWindow(object):
         self.current_waypoint = self.waypoints.index(marker)
         self.waypoints_list.select_set(self.current_waypoint)
         self.waypoint_name_var.set(marker.text)
-        self.select_tile(mark=False, set_index=True)
+        self.select_tile(mark=False, set_index=True, fit_map=self.settings.zoom_selected)
 
     def place_aircraft(self, lat, lon, active=True):
         if isinstance(self.aircraft, CanvasPositionMarker):
