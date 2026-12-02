@@ -2,7 +2,7 @@ pillow>=11.2.1
 flightgear_python
 Babel
 appdirs
-tkintermapview
+tkintermapview>=1.32
 LatLon23
 pyshortcuts
 pyperclip
