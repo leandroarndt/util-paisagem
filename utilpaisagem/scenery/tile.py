@@ -11,7 +11,8 @@ import math, tempfile, shutil, os, configparser, ast
 from babel.numbers import format_decimal
 from utilpaisagem.scenery.common import Coordinates, DOWNLOAD_RES, MIN_RES, MAX_RES
 from utilpaisagem.scenery.image_service import ImageService
-from utilpaisagem.gui.common import format_status, Settings, TileColors, QUIT, LOCALE
+from utilpaisagem.gui.common import format_status, TileColors, QUIT, LOCALE
+from utilpaisagem.gui.settings import Settings
 
 class NeedsRenewalError(Exception):
     pass

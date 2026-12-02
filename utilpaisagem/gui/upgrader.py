@@ -7,7 +7,8 @@ from github3.repos import Repository
 from github3.repos.release import Release
 from github3.exceptions import NotFoundError, ForbiddenError
 from utilpaisagem.app_info import string_version, translations_path
-from utilpaisagem.gui.common import format_status, Settings
+from utilpaisagem.gui.common import format_status
+from utilpaisagem.gui.settings import Settings
 
 class Tag(object):
     """Comparable tags"""

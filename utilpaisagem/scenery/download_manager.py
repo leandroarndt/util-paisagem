@@ -11,7 +11,7 @@ from LatLon23 import LatLon
 from utilpaisagem.scenery.image_service import ImageService
 from utilpaisagem.scenery.tile import Tile
 from utilpaisagem.scenery.common import Coordinates, DOWNLOAD_RES, MIN_RES
-from utilpaisagem.gui.common import Settings
+from utilpaisagem.gui.settings import Settings
 
 class DownloadManager(object):
     """

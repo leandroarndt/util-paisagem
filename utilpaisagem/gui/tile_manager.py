@@ -10,7 +10,8 @@ from datetime import datetime
 from tkintermapview.canvas_polygon import CanvasPolygon
 from babel.numbers import format_decimal
 from utilpaisagem.gui.map_widget import MapWidget
-from utilpaisagem.gui.common import Settings, format_status, TileColors, LOCALE
+from utilpaisagem.gui.common import format_status, TileColors, LOCALE
+from utilpaisagem.gui.settings import Settings
 from utilpaisagem.scenery.common import Coordinates
 from utilpaisagem.scenery.tile import Tile
 

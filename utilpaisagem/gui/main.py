@@ -21,8 +21,9 @@ from utilpaisagem.scenery.common import METER_SIZE
 from utilpaisagem.scenery.download_manager import DownloadManager
 from utilpaisagem.scenery.tile import Tile
 from utilpaisagem.gui.agents import Follower, UpstreamReader, Downloader
-from utilpaisagem.gui.common import format_status, validate_float, validate_int, Settings, QUIT, PADDING, LOCALE
-from utilpaisagem.gui.settings import SettingsWindow
+from utilpaisagem.gui.common import format_status, validate_float, validate_int, QUIT, PADDING, LOCALE
+from utilpaisagem.gui.settings import Settings
+from utilpaisagem.gui.settings_window import SettingsWindow
 from utilpaisagem.gui.tile_manager import TileManager, TileColors
 from utilpaisagem.gui.upgrader import Upgrader
 from utilpaisagem.airports.aptdat import FGAirports
@@ -108,8 +109,8 @@ class MainWindow(object):
     download_route_button:ttk.Button
     follow_button:ttk.Button
     follow_button_tip:Hovertip
-    center_on_aircraft_button:ttk.Button
-    center_on_aircraft_tip:Hovertip
+    # center_on_aircraft_button:ttk.Button
+    #center_on_aircraft_tip:Hovertip
     others_frame:ttk.Frame
     settings_button:ttk.Button
 
@@ -424,17 +425,17 @@ class MainWindow(object):
             self.follow_button,
             text=_('Follow aircraft on Flightgear over telnet connection.')
         )
-        self.center_on_aircraft_button = ttk.Button(
-            self.follow_frame,
-            text=_('Center on aircraft'),
-            command=self.center_on_aircraft,
-        )
-        self.center_on_aircraft_tip = Hovertip(
-            self.center_on_aircraft_button,
-            text=_('Center map on aircraft and show the corresponding scenery tile.')
-        )
+        # self.center_on_aircraft_button = ttk.Button(
+        #     self.follow_frame,
+        #     text=_('Center on aircraft'),
+        #     command=self.center_on_aircraft,
+        # )
+        # self.center_on_aircraft_tip = Hovertip(
+        #     self.center_on_aircraft_button,
+        #     text=_('Center map on aircraft.')
+        # )
         self.follow_button.grid(column=0, row=0, sticky=tk.W+tk.E)
-        self.center_on_aircraft_button.grid(column=0, row=1, sticky=tk.W+tk.E)
+        # self.center_on_aircraft_button.grid(column=0, row=1, sticky=tk.W+tk.E)
         # Settings, about etc.
         self.others_frame = ttk.Frame(self.toolbar_frame, padding=PADDING)
         self.others_frame.columnconfigure(0, weight=1)

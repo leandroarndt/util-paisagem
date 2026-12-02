@@ -12,7 +12,8 @@ from utilpaisagem.scenery.download_manager import DownloadManager
 from utilpaisagem.scenery.tile import Tile
 from utilpaisagem.scenery.image_service import ImageService, IMAGE_SERVICES
 from utilpaisagem.scenery.common import DOWNLOAD_RES
-from utilpaisagem.gui.common import format_status, Settings, LOCALE
+from utilpaisagem.gui.common import format_status, LOCALE
+from utilpaisagem.gui.settings import Settings
 from utilpaisagem.gui.tile_manager import TileManager
 
 if TYPE_CHECKING:
@@ -184,6 +185,8 @@ class Follower(object):
                 self.upstream_queue.put_nowait(
                     format_status(_('Aircraft position is latitude {lat:.02f}, longitude {lon:.02f}').format(lat=self.lat, lon=self.lon), self)
                 )
+                if self.settings.center_on_aircraft:
+                    self.main_window.center_on_aircraft()
             self.main_window.window.after(self.settings.following_interval, self.follow)
         if not self.downstream_queue.is_shutdown: # If the following has not been canceled
             thread = Thread(target=get_pos)
