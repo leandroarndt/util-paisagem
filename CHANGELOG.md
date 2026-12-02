@@ -1,6 +1,15 @@
 # Útil paisagem changelog
 
-## NEXT
+## 0.8 (NEXT)
+
+### Todo:
+
+- Remember last flight plan directory (#19).
+- Optionally keep centering on aircraft (#17).
+- Make zoom on selected tile optional (#16).
+- Optionally protect tiles from deletion (#15).
+
+### Done:
 
 - Change default telnet port to 5999 in order to avoid conflicts.
 - If single tile download is commanded, but the same tile is already queued (same index and resolution), it is not added again.
