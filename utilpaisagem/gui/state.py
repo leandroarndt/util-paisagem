@@ -7,6 +7,7 @@ class _Sections(Enum):
     DEFAULT = 'DEFAULT'
     PATHS = 'PATHS'
     BEHAVIOR = 'BEHAVIOR'
+    UI = 'UI'
 
 class State(object):
     """

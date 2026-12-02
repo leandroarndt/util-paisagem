@@ -24,6 +24,7 @@ from utilpaisagem.gui.agents import Follower, UpstreamReader, Downloader
 from utilpaisagem.gui.common import format_status, validate_float, validate_int, QUIT, PADDING, LOCALE
 from utilpaisagem.gui.settings import Settings
 from utilpaisagem.gui.settings_window import SettingsWindow
+from utilpaisagem.gui.state import State
 from utilpaisagem.gui.tile_manager import TileManager, TileColors
 from utilpaisagem.gui.upgrader import Upgrader
 from utilpaisagem.airports.aptdat import FGAirports
@@ -38,6 +39,7 @@ class MainWindow(object):
     connection:TelnetConnection
     downloader:Downloader
     settings:Settings
+    state:State
     tile_manager:TileManager
     fg_airports:FGAirports
     upgrader:Upgrader
@@ -109,6 +111,8 @@ class MainWindow(object):
     download_route_button:ttk.Button
     follow_button:ttk.Button
     follow_button_tip:Hovertip
+    center_on_aircraft_var:tk.BooleanVar
+    center_on_aircraft_input:ttk.Checkbutton
     # center_on_aircraft_button:ttk.Button
     #center_on_aircraft_tip:Hovertip
     others_frame:ttk.Frame
@@ -122,6 +126,10 @@ class MainWindow(object):
         # Prepare queue for processing status communication
         self.upstream_queue = Queue()
         self.tasks = {}
+
+        # Settings and state
+        self.settings = Settings()
+        self.state = State()
 
         # Create GUI
         self.resources_path = resources_path
@@ -425,6 +433,16 @@ class MainWindow(object):
             self.follow_button,
             text=_('Follow aircraft on Flightgear over telnet connection.')
         )
+        self.center_on_aircraft_var = tk.BooleanVar(
+            self.follow_frame,
+            value=self.state.center_aircraft,
+        )
+        self.center_on_aircraft_input = ttk.Checkbutton(
+            self.follow_frame,
+            text=_('Center on aircraft'),
+            command=self.toggle_center_on_aircraft,
+            variable=self.center_on_aircraft_var,
+        )
         # self.center_on_aircraft_button = ttk.Button(
         #     self.follow_frame,
         #     text=_('Center on aircraft'),
@@ -436,6 +454,7 @@ class MainWindow(object):
         # )
         self.follow_button.grid(column=0, row=0, sticky=tk.W+tk.E)
         # self.center_on_aircraft_button.grid(column=0, row=1, sticky=tk.W+tk.E)
+        self.center_on_aircraft_input.grid(column=0, row=1, sticky=tk.W+tk.E)
         # Settings, about etc.
         self.others_frame = ttk.Frame(self.toolbar_frame, padding=PADDING)
         self.others_frame.columnconfigure(0, weight=1)
@@ -462,8 +481,6 @@ class MainWindow(object):
         # Size
         self.window.update()
         self.window.minsize(self.window.winfo_width(), self.window.winfo_height()+32) # Account for menu bar
-        # Settings
-        self.settings = Settings()
 
         # Útil paisagem things
         self.download_manager = DownloadManager(
@@ -864,6 +881,10 @@ class MainWindow(object):
             self.lon_var.set(str(self.lon))
             self.select_tile(mark=False, set_index=True, fit_map=False)
             self.map_widget.set_position(self.lat, self.lon)
+
+    def toggle_center_on_aircraft(self):
+        self.state.center_aircraft = self.center_on_aircraft_var.get()
+        self.state.save()
 
     # Download based on latitude and longitude
     def download_tile(self):
