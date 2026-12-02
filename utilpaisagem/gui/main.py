@@ -764,7 +764,8 @@ class MainWindow(object):
             title=_('Choose flight plan'),
             filetypes=(
                 (_('FlightGear flight plan'), '*.fgfp'),
-            )
+            ),
+            initialdir=self.state.last_route_dir,
         )
         if not file:
             return
@@ -779,6 +780,25 @@ class MainWindow(object):
                 )
             )
             return
+        except FileNotFoundError:
+            tk.messagebox.showwarning(
+                title=_('Unable to load route'),
+                message=_('Could not find file "{file}".').format(
+                    file=file
+                )
+            )
+            return
+        except Exception as e:
+            tk.messagebox.showwarning(
+                title=_('Unable to load route'),
+                message=_('Unable to load flight plan "{file}". Unknown error "{e}".').format(
+                    file=file,
+                    e=e,
+                )
+            )
+            return
+        self.state.last_route_dir = str(Path(file).parent)
+        self.state.save()
         self.clear_route()
         for wp in fp.waypoints:
             self.place_marker(

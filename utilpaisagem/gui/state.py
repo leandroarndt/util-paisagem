@@ -1,4 +1,4 @@
-import configparser, ast, appdirs
+import configparser, ast, appdirs, os
 from pathlib import Path
 from enum import Enum
 from utilpaisagem.scenery.common import DOWNLOAD_RES, MAX_RES, MIN_RES
@@ -23,9 +23,11 @@ class State(object):
     _file:Path
     _state:configparser.ConfigParser
     center_aircraft:bool = True
+    last_route_dir:Path = os.path.expanduser('~')
         
     _key_section = {
         'center_aircraft': _Sections.BEHAVIOR.value,
+        'last_route_dir': _Sections.PATHS.value,
     }
 
     def __getattribute__(self, name):
