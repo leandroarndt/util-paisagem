@@ -1,7 +1,6 @@
 import configparser, ast, appdirs
 from pathlib import Path
 from enum import Enum
-from tkinter import font
 from utilpaisagem.scenery.common import DOWNLOAD_RES, MAX_RES, MIN_RES
 
 class _Sections(Enum):

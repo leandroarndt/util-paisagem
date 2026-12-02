@@ -6,6 +6,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
 from tkinter import filedialog
+from tkinter import font
 from babel.numbers import format_decimal, NumberFormatError
 from utilpaisagem.gui.common import validate_float, validate_int, PADDING, LOCALE
 from utilpaisagem.gui.settings import Settings

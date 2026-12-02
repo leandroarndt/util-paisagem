@@ -14,6 +14,7 @@ from utilpaisagem.scenery.image_service import ImageService, IMAGE_SERVICES
 from utilpaisagem.scenery.common import DOWNLOAD_RES
 from utilpaisagem.gui.common import format_status, LOCALE
 from utilpaisagem.gui.settings import Settings
+from utilpaisagem.gui.state import State
 from utilpaisagem.gui.tile_manager import TileManager
 
 if TYPE_CHECKING:
@@ -126,6 +127,7 @@ class Follower(object):
     """Class used to follow a Flightgear aircraft in a separate thread."""
     root:tk.Tk
     settings:Settings
+    state:State
     connection:TelnetConnection
     upstream_queue:Queue
     downstream_queue:Queue
@@ -144,6 +146,7 @@ class Follower(object):
     ):
         self.main_window = main_window
         self.settings = Settings()
+        self.state = State()
         self.upstream_queue = upstream_queue
         self.downstream_queue = downstream_queue
         self.download_manager = download_manager
@@ -185,7 +188,7 @@ class Follower(object):
                 self.upstream_queue.put_nowait(
                     format_status(_('Aircraft position is latitude {lat:.02f}, longitude {lon:.02f}').format(lat=self.lat, lon=self.lon), self)
                 )
-                if self.settings.center_on_aircraft:
+                if self.state.center_aircraft:
                     self.main_window.center_on_aircraft()
             self.main_window.window.after(self.settings.following_interval, self.follow)
         if not self.downstream_queue.is_shutdown: # If the following has not been canceled
