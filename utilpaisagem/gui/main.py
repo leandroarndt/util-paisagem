@@ -885,6 +885,8 @@ class MainWindow(object):
     def toggle_center_on_aircraft(self):
         self.state.center_aircraft = self.center_on_aircraft_var.get()
         self.state.save()
+        if self.state.center_aircraft:
+            self.center_on_aircraft()
 
     # Download based on latitude and longitude
     def download_tile(self):
