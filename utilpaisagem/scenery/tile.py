@@ -78,6 +78,7 @@ class Tile(object):
             'failures': [],
             'frozen': False,
         })
+        self.log.add_section('INFO')
         self.log_path = self.get_path() / f'{self.index}.log'
         self.log.read(self.log_path)
 
@@ -211,7 +212,14 @@ class Tile(object):
         return False
 
     def is_frozen(self):
+        """Returns True if tile is set "frozen" (not to be deleted by age or storage limit)."""
         return self.log['INFO']['frozen'] == 'True'
+    
+    def freeze(self):
+        """Sets tile as "frozen" (not to be deleted by age or storage limit)."""
+        self.log['INFO']['frozen'] = True
+        with open(self.log_path, 'w') as logfile:
+            self.log.write(logfile)
 
     def retrieve(
         self,
