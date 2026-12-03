@@ -547,8 +547,8 @@ class MainWindow(object):
     # Menu commands
 
     def show_tile_image(self):
-        dds = Tile(self.index).get_path(self.settings.orthophotos_folder) / f'{self.index}.dds'
-        png = Tile(self.index).get_path(self.settings.orthophotos_folder) / f'{self.index}.png'
+        dds = Tile(self.index).get_path() / f'{self.index}.dds'
+        png = Tile(self.index).get_path() / f'{self.index}.png'
         if dds.exists():
             path = dds
         elif png.exists():

@@ -7,7 +7,8 @@ from PIL import Image
 from threading import Thread
 from decimal import Decimal
 from datetime import datetime, timedelta
-import math, tempfile, shutil, os, configparser, ast
+import math, tempfile, shutil, os, ast
+from configparser import ConfigParser
 from babel.numbers import format_decimal
 from utilpaisagem.scenery.common import Coordinates, DOWNLOAD_RES, MIN_RES, MAX_RES
 from utilpaisagem.scenery.image_service import ImageService
@@ -34,6 +35,9 @@ class Tile(object):
     tile_manager_queue:Union[Queue|None]
     settings:Settings
     single:bool
+    base_path:Path
+    log_path:Path
+    log:ConfigParser
 
     def __init__(
         self,
@@ -42,7 +46,7 @@ class Tile(object):
         lon:Number=float('nan'), 
         resolution:int=DOWNLOAD_RES,
         upstream_queue:Union[Queue|None]=None,
-        single=False
+        single=False,
     ):
         """
         New Tile object defined by either index or by coordinates.
@@ -64,6 +68,18 @@ class Tile(object):
         
         self.settings = Settings()
         self.single = single
+        self.base_path = self.settings.orthophotos_folder
+        self.log = ConfigParser(defaults={
+            'resolution': 0,
+            'format': '',
+            'success': False,
+            'lines': 1,
+            'columns': 1,
+            'failures': [],
+            'frozen': False,
+        })
+        self.log_path = self.get_path() / f'{self.index}.log'
+        self.log.read(self.log_path)
 
     def __repr__(self):
         return f'<{self.__class__.__name__}(lat={self.coordinates.lat_median}, lon={self.coordinates.lon_median})>'
@@ -161,11 +177,8 @@ class Tile(object):
             result.save(filename, pixel_format='DXT1')
         return Path(filename)
 
-    def get_path(self, base_path:Path):
+    def get_path(self) -> Path:
         """Returns the path to the tile file.
-
-        Args:
-            base_path(Path): path to the "Orthophotos" folder, including it.
         """
         if self.coordinates.lat_median > 0:
             lat_dir = 'n'
@@ -175,25 +188,33 @@ class Tile(object):
             lon_dir = 'e'
         else:
             lon_dir = 'w'
-        return base_path / Path(f'{lon_dir}{abs(math.floor(self.coordinates.lon_left/10)) * 10:03}' + \
+        return self.base_path / Path(f'{lon_dir}{abs(math.floor(self.coordinates.lon_left/10)) * 10:03}' + \
             f'{lat_dir}{abs(math.floor(self.coordinates.lat_bottom / 10) * 10):02}') / \
             Path(f'{lon_dir}{abs(math.floor(self.coordinates.lon_left)):03}' + \
             f'{lat_dir}{abs(math.floor(self.coordinates.lat_bottom)):02}')
 
-    def is_failed(self, log:configparser.ConfigParser, logpath:Path):
-        if log['INFO']['success'] != 'True' or ast.literal_eval(log['INFO']['failures']) != []:
+    def has_log(self) -> bool:
+        """Returns True if there is a log file for the tile."""
+        return (self.get_path() / f'{self.index}.log').exists()
+
+    def is_failed(self) -> bool:
+        """Returns download status of a tile."""
+        if self.log['INFO']['success'] != 'True' or ast.literal_eval(self.log['INFO']['failures']) != []:
             return True
         return False
 
-    def is_old(self, log:configparser.ConfigParser, logpath:Path):
-        if datetime.now() - datetime.fromtimestamp(os.path.getmtime(logpath)) > \
+    def is_old(self):
+        """Returns True if the tile download is older than Settings.renewal_age."""
+        if datetime.now() - datetime.fromtimestamp(os.path.getmtime(self.log_path)) > \
             timedelta(days=self.settings.renewal_age):
             return True
         return False
 
+    def is_frozen(self):
+        return self.log['INFO']['frozen'] == 'True'
+
     def retrieve(
         self,
-        path:Path,
         image_service:ImageService,
         download_res:int=DOWNLOAD_RES,
         compress:str='smart',
@@ -206,7 +227,6 @@ class Tile(object):
         resolution or there was an error in the previous processing.
         
         Args:
-            path(Path): path to the orthophotos folder, including it.
             image_service(ImagerService): image downloader
             download_res(int): exponent of two representing vertical image size
             compress(str): compression method, either 'png', 'dds' or 'smart'. Defaults to 'smart'
@@ -272,7 +292,7 @@ class Tile(object):
             elif not self.upstream_queue:
                 print('\b'*len(text), end='', flush=True)
 
-        path = self.get_path(path)
+        path = self.get_path()
         # Ok? Touch it.
         # Else:
             # divide
@@ -293,13 +313,10 @@ class Tile(object):
             ))
 
         # Verify if exists, resolution is equal or higher and there were no failures
-        logpath = Path(path / f'{self.index}.log')
-        if logpath.exists():
-            log = configparser.ConfigParser()
-            log.read(logpath)
+        if self.has_log():
             delete = False
             try:
-                if int(log['INFO']['resolution']) < self.resolution:
+                if int(self.log['INFO']['resolution']) < self.resolution:
                     if self.upstream_queue is None:
                         print('Previously downloaded file has smaller resolution. Downloading again.')
                     else:
@@ -308,7 +325,7 @@ class Tile(object):
                             self
                         ))
                     raise AssertionError
-                if self.is_failed(log, logpath):
+                if self.is_failed():
                     if self.upstream_queue is None:
                         print('Failure on previous download. Downloading again.')
                     else:
@@ -318,7 +335,7 @@ class Tile(object):
                         ))
                     raise AssertionError
                 if compress != 'smart':
-                    if log['INFO']['format'] != compress:
+                    if self.log['INFO']['format'] != compress or self.log['INFO']['format'] == '':
                         if self.upstream_queue is None:
                             print(f'Tile {self.index} has not been saved as a {compress.upper()} file. Downloading again.')
                         else:
@@ -329,10 +346,10 @@ class Tile(object):
                                 ),
                                 self
                             ))
-                        Path(path / f'{self.index}.{log["INFO"]["format"]}').unlink()
+                        self.log_path.unlink()
                         raise AssertionError
-                if not Path(path / f"{self.index}.{log['INFO']['format']}").exists():
-                    p = Path(path / f"{self.index}.{log['INFO']['format']}")
+                if not Path(path / f"{self.index}.{self.log['INFO']['format']}").exists():
+                    p = Path(path / f"{self.index}.{self.log['INFO']['format']}")
                     if self.upstream_queue is None:
                         print('Previous download was not found where expected ("{p}"). Downloading again.'.format(p=p))
                     else:
@@ -341,7 +358,7 @@ class Tile(object):
                             self    
                         ))
                     raise AssertionError
-                if self.is_old(log, logpath):
+                if self.is_old():
                     raise NeedsRenewalError
                 if self.single and self.settings.force_single_tile:
                     raise ForcedDownloadError
@@ -352,7 +369,7 @@ class Tile(object):
                         _('Tile {index} has already been downloaded. Skipping.').format(index=self.index),
                         self
                     ))
-                Path(path / f"{self.index}.{log['INFO']['format']}").touch(exist_ok=True)
+                Path(path / f"{self.index}.{self.log['INFO']['format']}").touch(exist_ok=True)
                 Path(path / f"{self.index}.log").touch(exist_ok=True)
                 return # skips processing if everything is fine
             except (AssertionError, ValueError, KeyError, FileNotFoundError) as e:
@@ -454,8 +471,7 @@ class Tile(object):
                         ))
 
                 # Write log
-                log = configparser.ConfigParser()
-                log['INFO'] = {
+                self.log['INFO'] = {
                     'resolution': self.resolution,
                     'format': filename.suffix[1:],
                     'success': errors == 0,
@@ -463,15 +479,15 @@ class Tile(object):
                     'columns': len(divisions[0]),
                     'failures': failures,
                 }
-                with open(path / f'{self.index}.log', 'w') as logfile:
-                    log.write(logfile)
+                with open(self.log_path, 'w') as logfile:
+                    self.log.write(logfile)
                 try:
                     tile_manager_queue.put_nowait((
                         self.index,
                         self.coordinates,
-                        self.get_path(self.settings.orthophotos_folder) / filename.name,
+                        self.get_path() / filename.name,
                         [TileColors.good if errors == 0 else TileColors.failed],
-                        str(self.get_path(Path())).split(os.sep),
+                        str(self.get_path()).split(os.sep)[-2:],
                     ))
                 except AttributeError:
                     pass
@@ -483,9 +499,9 @@ class Tile(object):
                 tile_manager_queue.put_nowait((
                     self.index,
                     self.coordinates,
-                    self.get_path(self.settings.orthophotos_folder) / filename.name,
+                    self.get_path() / filename.name,
                     TileColors.failed,
-                    str(self.get_path(Path())).split(os.sep),
+                    str(self.get_path()).split(os.sep)[-2:],
                 ))
             except AttributeError:
                 pass
@@ -522,15 +538,15 @@ class Tile(object):
             if QUIT.is_set:
                 return
             else:
-                if (self.get_path(path) / (self.index + '.png')).exists() or \
-                    (self.get_path(path) / (self.index + '.dds')).exists():
+                if (self.get_path() / (self.index + '.png')).exists() or \
+                    (self.get_path() / (self.index + '.dds')).exists():
                     try:
                         tile_manager_queue.put_nowait((
                             self.index,
                             self.coordinates,
-                            self.get_path(self.settings.orthophotos_folder) / filename.name,
+                            self.get_path() / filename.name,
                             TileColors.failed,
-                            str(self.get_path(Path())).split(os.sep),
+                            str(self.get_path()).split(os.sep)[-2:],
                         ))
                     except AttributeError:
                         pass
@@ -538,13 +554,13 @@ class Tile(object):
 
     def files_exist(self) -> bool:
         """Returns true if any of .DDS, .PNG or .LOG files exist"""
-        dds = self.get_path(self.settings.orthophotos_folder).glob(f'{self.index}.dds', case_sensitive=False)
+        dds = self.get_path().glob(f'{self.index}.dds', case_sensitive=False)
         for file in dds:
             return True
-        png = self.get_path(self.settings.orthophotos_folder).glob(f'{self.index}.png', case_sensitive=False)
+        png = self.get_path().glob(f'{self.index}.png', case_sensitive=False)
         for file in png:
             return True
-        log = self.get_path(self.settings.orthophotos_folder).glob(f'{self.index}.log', case_sensitive=False)
+        log = self.get_path().glob(f'{self.index}.log', case_sensitive=False)
         for file in log:
             return True
         return False
@@ -552,21 +568,21 @@ class Tile(object):
 
     def delete_files(self, tile_manager_queue:Queue, auto_clean=False):
         size = 0
-        dds = self.get_path(self.settings.orthophotos_folder).glob(f'{self.index}.dds', case_sensitive=False)
+        dds = self.get_path().glob(f'{self.index}.dds', case_sensitive=False)
         for file in dds:
             size += os.path.getsize(file)
             file.unlink()
-        png = self.get_path(self.settings.orthophotos_folder).glob(f'{self.index}.png', case_sensitive=False)
+        png = self.get_path().glob(f'{self.index}.png', case_sensitive=False)
         for file in png:
             size += os.path.getsize(file)
             file.unlink()
-        log = self.get_path(self.settings.orthophotos_folder).glob(f'{self.index}.log', case_sensitive=False)
+        log = self.get_path().glob(f'{self.index}.log', case_sensitive=False)
         for file in log:
             file.unlink()
         if auto_clean:
-            tile_manager_queue.put_nowait((-self.index, self.coordinates, 0, str(self.get_path(Path())).split(os.sep)))
+            tile_manager_queue.put_nowait((-self.index, self.coordinates, 0, str(self.get_path()).split(os.sep)[-2:]))
         else:
-            tile_manager_queue.put_nowait((-self.index, self.coordinates, size, str(self.get_path(Path())).split(os.sep)))
+            tile_manager_queue.put_nowait((-self.index, self.coordinates, size, str(self.get_path()).split(os.sep)[-2:]))
 
     @classmethod
     def tile_width(cls, lat):

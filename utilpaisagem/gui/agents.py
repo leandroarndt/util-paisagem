@@ -65,7 +65,6 @@ class Downloader(object):
     def _download_thread(self):
         tile:Tile = self.download_queue.get()
         tile.retrieve(
-            path=Path(self.settings.orthophotos_folder),
             image_service=IMAGE_SERVICES[self.settings.image_service],
             upstream_queue=self.upstream_queue,
             download_res=self.settings.download_res,

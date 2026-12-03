@@ -179,10 +179,8 @@ class DegreeTile(ManagedTile):
         for item in self.path.iterdir():
             if item.stem.isdigit() and (item.suffix.lower() == '.png' or item.suffix.lower() == '.dds'):
                 if (item.parent / (item.stem + '.log')).exists():
-                    log = configparser.ConfigParser()
-                    log.read(item.parent / (item.stem + '.log'))
                     tile = Tile(int(item.stem))
-                    if tile.is_failed(log, item.parent / (item.stem + '.log')):
+                    if tile.is_failed():
                         self.tiles[tile.index] = ManagedTile(
                             coordinates=tile.coordinates,
                             index=tile.index,
@@ -191,7 +189,7 @@ class DegreeTile(ManagedTile):
                             upstream_queue=self.upstream_queue,
                             size_queue=self.size_queue,
                         )
-                    elif tile.is_old(log, item.parent / (item.stem + '.log')):
+                    elif tile.is_old():
                         self.tiles[tile.index] = ManagedTile(
                             coordinates=tile.coordinates,
                             index=tile.index,
@@ -401,7 +399,7 @@ class TileManager(object):
                 ))
                 while self.disk_usage > self.settings.max_disk_usage:# and self.tile_list:
                     t = Tile(self.tile_list.pop(0).index)
-                    path = t.get_path(self.settings.orthophotos_folder)
+                    path = t.get_path()
                     if (path / f'{t.index}.png').exists():
                         self.disk_usage -= os.path.getsize(path / f'{t.index}.png')
                     elif (path / f'{t.index}.dds').exists():
