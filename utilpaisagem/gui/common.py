@@ -61,5 +61,8 @@ class TileColors:
         good = 'green2'
         failed = 'yellow2'
         old = 'slategray3'
+        frozen_good = 'green4'
+        frozen_failed = 'darkgoldenrod1'
+        frozen_old = 'slategray4'
         selected = 'darkturquoise'
 

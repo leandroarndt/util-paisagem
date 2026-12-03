@@ -178,35 +178,25 @@ class DegreeTile(ManagedTile):
     def find_tiles(self):
         for item in self.path.iterdir():
             if item.stem.isdigit() and (item.suffix.lower() == '.png' or item.suffix.lower() == '.dds'):
+                state = TileColors.failed
                 if (item.parent / (item.stem + '.log')).exists():
                     tile = Tile(int(item.stem))
-                    if tile.is_failed():
-                        self.tiles[tile.index] = ManagedTile(
-                            coordinates=tile.coordinates,
-                            index=tile.index,
-                            state=TileColors.failed,
-                            map_widget=self.map_widget,
-                            upstream_queue=self.upstream_queue,
-                            size_queue=self.size_queue,
-                        )
-                    elif tile.is_old():
-                        self.tiles[tile.index] = ManagedTile(
-                            coordinates=tile.coordinates,
-                            index=tile.index,
-                            state=TileColors.old,
-                            map_widget=self.map_widget,
-                            upstream_queue=self.upstream_queue,
-                            size_queue=self.size_queue,
-                        )
+                    if tile.is_frozen():
+                        if tile.is_failed(): state = TileColors.frozen_failed
+                        elif tile.is_old(): state = TileColors.frozen_old
+                        else: state = TileColors.frozen_good
                     else:
-                        self.tiles[tile.index] = ManagedTile(
-                            coordinates=tile.coordinates,
-                            index=tile.index,
-                            state=TileColors.good,
-                            map_widget=self.map_widget,
-                            upstream_queue=self.upstream_queue,
-                            size_queue=self.size_queue,
-                        )
+                        if tile.is_failed(): state = TileColors.failed
+                        elif tile.is_old(): state = TileColors.old
+                        else: state = TileColors.good
+                    self.tiles[tile.index] = ManagedTile(
+                        coordinates=tile.coordinates,
+                        index=tile.index,
+                        state=state,
+                        map_widget=self.map_widget,
+                        upstream_queue=self.upstream_queue,
+                        size_queue=self.size_queue,
+                    )
                 elif item.suffix.lower() == '.png' or item.suffix.lower() == '.dds':
                     self.tiles[int(item.stem)] = ManagedTile(
                         coordinates=Tile.index_to_coordinates(int(item.stem)),
@@ -217,9 +207,9 @@ class DegreeTile(ManagedTile):
                         size_queue=self.size_queue,
                     )
                 try:
-                    self.size_queue.put_nowait((TileAge(int(item.stem), os.path.getmtime(item.with_suffix('.log'))), os.path.getsize(item)))
+                    self.size_queue.put_nowait((TileAge(int(item.stem), os.path.getmtime(item.with_suffix('.log'))), os.path.getsize(item), state))
                 except FileNotFoundError:
-                    self.size_queue.put_nowait((TileAge(int(item.stem), 0), os.path.getsize(item)))
+                    self.size_queue.put_nowait((TileAge(int(item.stem), 0), os.path.getsize(item), state))
 
 class GreatTile(ManagedTile):
     tiles:List[DegreeTile]
@@ -332,6 +322,8 @@ class TileManager(object):
     map_widget:MapWidget
     tile_queue:Queue
     size_queue:Queue
+    frozen_size:int
+    alert_frozen:bool
 
     def __init__(self, upstream_queue:Queue, map_widget:MapWidget):
         self.settings = Settings()
@@ -346,6 +338,8 @@ class TileManager(object):
         self.tile_list = AgeList()
         self.search_complete = False
         self.deleting_tiles = False
+        self.frozen_size = 0
+        self.alert_frozen = True
 
         self.map_widget.after(200, self.read_size_queue)
 
@@ -360,7 +354,10 @@ class TileManager(object):
                 except ValueError:
                     pass # already poped from tile_list
             self.disk_usage += item[1]
-        
+            if len(item)> 2:
+                if item[2] in (TileColors.frozen_good, TileColors.frozen_failed, TileColors.frozen_failed):
+                    self.frozen_size += item[1]
+
         if self.settings.auto_clean:
             self.enforce_storage_limits()
 
@@ -381,9 +378,22 @@ class TileManager(object):
                 ),
                 self,
             ))
+            self.alert_frozen = True
+            return
+        elif self.disk_usage > self.settings.max_disk_usage and \
+            self.disk_usage <= self.frozen_size:
+            if self.alert_frozen or not self.settings.auto_clean:
+                if self.disk_usage > 0:
+                    self.upstream_queue.put_nowait(format_status(
+                        _('Cannot reduce disk usage: all remaining tiles have been preserved from automatic deletion.'),
+                        self,
+                    ))
+                    self.alert_frozen = False
+            return
         if self.search_complete:
             if self.disk_usage > self.settings.max_disk_usage:
                 self.deleting_tiles = True
+                self.alert_frozen = True
                 self.upstream_queue.put_nowait(format_status(
                     _('Disk space usage ({space} MB) exceeds limit ({limit} MB). Deleting unused tiles.').format(
                         space=format_decimal(
@@ -397,14 +407,19 @@ class TileManager(object):
                     ),
                     self,
                 ))
-                while self.disk_usage > self.settings.max_disk_usage:# and self.tile_list:
-                    t = Tile(self.tile_list.pop(0).index)
-                    path = t.get_path()
-                    if (path / f'{t.index}.png').exists():
-                        self.disk_usage -= os.path.getsize(path / f'{t.index}.png')
-                    elif (path / f'{t.index}.dds').exists():
-                        self.disk_usage -= os.path.getsize(path / f'{t.index}.dds')
-                    t.delete_files(tile_manager_queue=self.tile_queue, auto_clean=True) # It already communicates with TileManager.tile_queue
+                delete_list = self.tile_list.copy()
+                # while self.disk_usage > self.settings.max_disk_usage:# and self.tile_list:
+                while delete_list:
+                    if self.disk_usage <= self.settings.max_disk_usage:
+                        break
+                    t = Tile(delete_list.pop(0).index)
+                    if not t.is_frozen():
+                        path = t.get_path()
+                        if (path / f'{t.index}.png').exists():
+                            self.disk_usage -= os.path.getsize(path / f'{t.index}.png')
+                        elif (path / f'{t.index}.dds').exists():
+                            self.disk_usage -= os.path.getsize(path / f'{t.index}.dds')
+                        t.delete_files(tile_manager_queue=self.tile_queue, auto_clean=True) # It already communicates with TileManager.tile_queue
                 self.upstream_queue.put_nowait(format_status(
                     _('Finished deleting unused tiles. Current disk usage: {space} MB.').format(
                         space=format_decimal(
@@ -414,6 +429,7 @@ class TileManager(object):
                     ),
                     self,
                 ))
+            self.alert_frozen = True
             self.deleting_tiles = False
 
     def find_great_tiles(self):
@@ -518,15 +534,16 @@ class TileManager(object):
             updated_tiles.append(self.tile_queue.get_nowait())
         for tile in updated_tiles:
             gt_index, dt_index = tile[-1]
-            if tile[0] < 0:
+            if tile[0] < 0: # Delete tile by index
                 try:
-                    # self.tile_list.pop(self.tile_list.index(abs(tile[0]))) # Fails if put by size reader
                     if tile[2]:
                         self.size_queue.put_nowait((abs(tile[0]), -tile[2]))
                 except IndexError:
                     pass # self.read_size_queue() poped it already
                 try:
                     t = self.great_tiles[gt_index].tiles[dt_index].tiles.pop(abs(tile[0]))
+                    if t.state in (TileColors.frozen_good, TileColors.frozen_failed, TileColors.frozen_old):
+                        self.frozen_size -= tile[2]
                 except KeyError:
                     self.upstream_queue.put_nowait(format_status(
                         _('Could not delete tile {index}: not found.').format(
@@ -547,6 +564,8 @@ class TileManager(object):
                         t.hide()
             else:
                 self.size_queue.put_nowait((TileAge(tile[0], os.path.getmtime(tile[2].with_suffix('.log'))), os.path.getsize(tile[2])))
+                if tile[3] in (TileColors.frozen_good, TileColors.frozen_failed, TileColors.frozen_old):
+                    self.frozen_size += os.path.getsize(tile[2])
                 try:
                     t = self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]]
                 except KeyError:

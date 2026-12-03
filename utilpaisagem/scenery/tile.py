@@ -490,11 +490,15 @@ class Tile(object):
                 with open(self.log_path, 'w') as logfile:
                     self.log.write(logfile)
                 try:
+                    if self.is_frozen():
+                        state = [TileColors.frozen_good if errors == 0 else TileColors.frozen_failed]
+                    else:
+                        state = [TileColors.good if errors == 0 else TileColors.failed]
                     tile_manager_queue.put_nowait((
                         self.index,
                         self.coordinates,
                         self.get_path() / filename.name,
-                        [TileColors.good if errors == 0 else TileColors.failed],
+                        state,
                         str(self.get_path()).split(os.sep)[-2:],
                     ))
                 except AttributeError:
@@ -504,11 +508,15 @@ class Tile(object):
             if QUIT.is_set:
                 return
             try:
+                if self.is_frozen:
+                    state = TileColors.frozen_failed
+                else:
+                    state = TileColors.failed
                 tile_manager_queue.put_nowait((
                     self.index,
                     self.coordinates,
                     self.get_path() / filename.name,
-                    TileColors.failed,
+                    state,
                     str(self.get_path()).split(os.sep)[-2:],
                 ))
             except AttributeError:
@@ -549,11 +557,15 @@ class Tile(object):
                 if (self.get_path() / (self.index + '.png')).exists() or \
                     (self.get_path() / (self.index + '.dds')).exists():
                     try:
+                        if self.is_frozen():
+                            state = TileColors.frozen_failed
+                        else:
+                            state = TileColors.failed
                         tile_manager_queue.put_nowait((
                             self.index,
                             self.coordinates,
                             self.get_path() / filename.name,
-                            TileColors.failed,
+                            state,
                             str(self.get_path()).split(os.sep)[-2:],
                         ))
                     except AttributeError:
