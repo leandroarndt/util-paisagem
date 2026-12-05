@@ -31,6 +31,7 @@ class Downloader(object):
     settings:Settings
     upstream_queue:Queue
     download_manager:DownloadManager
+    tile_manager:TileManager
     interval:int
     idle_interval:int
     download_queue:Queue
@@ -43,16 +44,16 @@ class Downloader(object):
         self,
         root:tk.Tk,
         upstream_queue:Queue,
-        tile_manager_queue:Queue,
         download_manager:DownloadManager,
+        tile_manager:TileManager,
         interval:int=100,
         idle_interval:int=1000,
         max_downloads:int=4,
     ):
         self.root = root
         self.upstream_queue = upstream_queue
-        self.tile_manager_queue = tile_manager_queue
         self.download_manager = download_manager
+        self.tile_manager = TileManager
         self.settings = Settings()
         self.interval = interval
         self.idle_interval = idle_interval
@@ -69,7 +70,6 @@ class Downloader(object):
             upstream_queue=self.upstream_queue,
             download_res=self.settings.download_res,
             compress=self.settings.image_format,
-            tile_manager_queue=self.tile_manager_queue
         )
         self.wait_queue.put_nowait(tile.index)
 
@@ -96,7 +96,8 @@ class Downloader(object):
             index,
             resolution=resolution,
             upstream_queue=self.upstream_queue,
-            single=single
+            single=single,
+            tile_manager=self.tile_manager,
         )
         if tile in self.download_queue.queue:
             self.upstream_queue.put_nowait(format_status(

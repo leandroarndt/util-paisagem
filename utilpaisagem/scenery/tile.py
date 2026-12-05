@@ -1,4 +1,4 @@
-from typing import Union
+from typing import Union, TYPE_CHECKING
 from numbers import Number
 from pathlib import Path
 from urllib.error import URLError, ContentTooShortError
@@ -14,6 +14,12 @@ from utilpaisagem.scenery.common import Coordinates, DOWNLOAD_RES, MIN_RES, MAX_
 from utilpaisagem.scenery.image_service import ImageService
 from utilpaisagem.gui.common import format_status, TileColors, QUIT, LOCALE
 from utilpaisagem.gui.settings import Settings
+
+if TYPE_CHECKING:
+    from utilpaisagem.gui.tile_manager import TileManager
+else:
+    class TileManager:
+        pass
 
 class NeedsRenewalError(Exception):
     pass
@@ -32,7 +38,8 @@ class Tile(object):
     coordinates:Coordinates
     resolution:int
     upstream_queue:Union[Queue|None]
-    tile_manager_queue:Union[Queue|None]
+    # tile_manager_queue:Union[Queue|None]
+    tile_manager:Union[TileManager|None]
     settings:Settings
     single:bool
     base_path:Path
@@ -46,12 +53,14 @@ class Tile(object):
         lon:Number=float('nan'), 
         resolution:int=DOWNLOAD_RES,
         upstream_queue:Union[Queue|None]=None,
+        tile_manager:Union[TileManager|None]=None,
         single=False,
     ):
         """
         New Tile object defined by either index or by coordinates.
         """
         self.upstream_queue = upstream_queue
+        self.tile_manager = tile_manager
 
         if not index and (math.isnan(lat) or math.isnan(lon)):
             raise ValueError('Invalid parameters. Should be given either index or lat and lon.')
@@ -233,7 +242,7 @@ class Tile(object):
         download_res:int=DOWNLOAD_RES,
         compress:str='smart',
         upstream_queue:Union[Queue|None]=None,
-        tile_manager_queue:Union[Queue|None]=None
+        # tile_manager_queue:Union[Queue|None]=None
     ):
         """
         Tests if the image exists and is not needed to regenerate it. If Ok, touch the
@@ -245,7 +254,6 @@ class Tile(object):
             download_res(int): exponent of two representing vertical image size
             compress(str): compression method, either 'png', 'dds' or 'smart'. Defaults to 'smart'
             upstream_queue(Queue): queue for user communication
-            tile_manager_queue(Queue): queue for the TileManager
         """
         if (not image_service.can_download(self.coordinates)) and \
             not (self.single and self.settings.force_single_tile):
@@ -500,7 +508,7 @@ class Tile(object):
                         state = [TileColors.protected_good if errors == 0 else TileColors.protected_failed]
                     else:
                         state = [TileColors.good if errors == 0 else TileColors.failed]
-                    tile_manager_queue.put_nowait((
+                    self.tile_manager.tile_queue.put_nowait((
                         self.index,
                         self.coordinates,
                         self.get_path() / filename.name,
@@ -518,7 +526,7 @@ class Tile(object):
                     state = TileColors.protected_failed
                 else:
                     state = TileColors.failed
-                tile_manager_queue.put_nowait((
+                self.tile_manager.tile_queue.put_nowait((
                     self.index,
                     self.coordinates,
                     self.get_path() / filename.name,
@@ -567,7 +575,7 @@ class Tile(object):
                             state = TileColors.protected_failed
                         else:
                             state = TileColors.failed
-                        tile_manager_queue.put_nowait((
+                        self.tile_manager.tile_queue.put_nowait((
                             self.index,
                             self.coordinates,
                             self.get_path() / filename.name,
@@ -592,7 +600,7 @@ class Tile(object):
         return False
 
 
-    def delete_files(self, tile_manager_queue:Queue, auto_clean=False):
+    def delete_files(self, auto_clean=False):
         size = 0
         dds = self.get_path().glob(f'{self.index}.dds', case_sensitive=False)
         for file in dds:
@@ -606,9 +614,9 @@ class Tile(object):
         for file in log:
             file.unlink()
         if auto_clean:
-            tile_manager_queue.put_nowait((-self.index, self.coordinates, 0, str(self.get_path()).split(os.sep)[-2:]))
+            self.tile_manager.tile_queue.put_nowait((-self.index, self.coordinates, 0, str(self.get_path()).split(os.sep)[-2:]))
         else:
-            tile_manager_queue.put_nowait((-self.index, self.coordinates, size, str(self.get_path()).split(os.sep)[-2:]))
+            self.tile_manager.tile_queue.put_nowait((-self.index, self.coordinates, size, str(self.get_path()).split(os.sep)[-2:]))
 
     @classmethod
     def tile_width(cls, lat):

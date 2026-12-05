@@ -3,7 +3,7 @@ Manages download jobs:
   - create downloaders
   - manage tiles to retrieve
 """
-from typing import List
+from typing import List, Union
 from pathlib import Path
 from numbers import Number
 from queue import Queue
@@ -11,6 +11,7 @@ from LatLon23 import LatLon
 from utilpaisagem.scenery.image_service import ImageService
 from utilpaisagem.scenery.tile import Tile
 from utilpaisagem.scenery.common import Coordinates, DOWNLOAD_RES, MIN_RES
+from utilpaisagem.gui.tile_manager import TileManager
 from utilpaisagem.gui.settings import Settings
 
 class DownloadManager(object):
@@ -28,16 +29,19 @@ class DownloadManager(object):
     center_lat:Number
     center_lon:Number
     resolutions:dict
-    upstream_queue:Queue|None
+    upstream_queue:[Queue|None]
+    tile_manager:TileManager
     setings:Settings
 
     def __init__(
         self,
         center_lat,
         center_lon,
-        upstream_queue:Queue|None=None
+        tile_manager:tile_manager,
+        upstream_queue:Queue|None=None,
     ):
         self.settings = Settings()
+        self.tile_manager = tile_manager
         self.upstream_queue = upstream_queue
         self.queue = []
         self.recenter(center_lat, center_lon)
@@ -51,7 +55,7 @@ class DownloadManager(object):
             tile(Tile): Tile instance
             order(int): tile place at the queue
         """
-        if tile  in self.queue:
+        if tile in self.queue:
             self.queue.pop(self.queue.index(tile))
         self.queue.insert(order, tile)
     
@@ -69,7 +73,7 @@ class DownloadManager(object):
             add(bool=True): whether to add each tile to the download queue.
         """
         center_coordinates = LatLon(lat=lat, lon=lon)
-        center_tile = Tile(lat=lat, lon=lon)
+        center_tile = Tile(lat=lat, lon=lon, tile_manager=self.tile_manager)
         n = 0
         done = []
         todo = [center_tile]
@@ -86,7 +90,13 @@ class DownloadManager(object):
                     for d, r in self.settings.distances.items():
                         if dist <= d and r > res:
                             res = r
-                    next_tile = Tile(lat=next_lat, lon=next_lon, resolution=res, upstream_queue=self.upstream_queue)
+                    next_tile = Tile(
+                        lat=next_lat,
+                        lon=next_lon,
+                        resolution=res,
+                        upstream_queue=self.upstream_queue,
+                        tile_manager=self.tile_manager
+                    )
                     if next_tile not in done and next_tile not in todo:
                         todo.append(next_tile)
                     if add and next_tile not in self.queue:

@@ -412,14 +412,14 @@ class TileManager(object):
                 while delete_list:
                     if self.disk_usage <= self.settings.max_disk_usage:
                         break
-                    t = Tile(delete_list.pop(0).index)
+                    t = Tile(delete_list.pop(0).index, tile_manager=self)
                     if not t.is_protected():
                         path = t.get_path()
                         if (path / f'{t.index}.png').exists():
                             self.disk_usage -= os.path.getsize(path / f'{t.index}.png')
                         elif (path / f'{t.index}.dds').exists():
                             self.disk_usage -= os.path.getsize(path / f'{t.index}.dds')
-                        t.delete_files(tile_manager_queue=self.tile_queue, auto_clean=True) # It already communicates with TileManager.tile_queue
+                        t.delete_files(auto_clean=True) # It already communicates with TileManager.tile_queue
                 self.upstream_queue.put_nowait(format_status(
                     _('Finished deleting unused tiles. Current disk usage: {space} MB.').format(
                         space=format_decimal(

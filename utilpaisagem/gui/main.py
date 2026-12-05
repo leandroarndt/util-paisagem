@@ -483,13 +483,14 @@ class MainWindow(object):
         self.window.minsize(self.window.winfo_width(), self.window.winfo_height()+32) # Account for menu bar
 
         # Útil paisagem things
+        self.tile_manager = TileManager(self.upstream_queue, self.map_widget)
         self.download_manager = DownloadManager(
             center_lat=0,
             center_lon=0,
+            tile_manager=self.tile_manager,
             upstream_queue=self.upstream_queue,
             )
         self.download_manager.clear()
-        self.tile_manager = TileManager(self.upstream_queue, self.map_widget)
         self.scan_tiles()
 
         self.fg_airports = None
@@ -520,7 +521,7 @@ class MainWindow(object):
         self.downloader = Downloader(
             self.window,
             upstream_queue=self.upstream_queue,
-            tile_manager_queue=self.tile_manager.tile_queue,
+            tile_manager=self.tile_manager,
             download_manager=self.download_manager,
             interval=100,
         )
@@ -570,7 +571,7 @@ class MainWindow(object):
             message=_('Are you sure you want to delete tile {index}?').format(index=self.index)
         )
         if answer:
-            Tile(self.index).delete_files(self.tile_manager.tile_queue)
+            Tile(self.index, tile_manager=self.tile_manager).delete_files()
  
     def delete_region(self):
         def do_delete():
@@ -578,7 +579,7 @@ class MainWindow(object):
             tiles = self.download_manager.get_region(self.lat, self.lon, add=False)
             while tiles:
                 t = tiles.pop(0)
-                t.delete_files(self.tile_manager.tile_queue)
+                t.delete_files()
 
         answer = tk.messagebox.askyesno(
             title=_('Delete region?'),
