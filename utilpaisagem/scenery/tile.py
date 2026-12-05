@@ -1,4 +1,4 @@
-from typing import Union, TYPE_CHECKING
+from typing import Union
 from numbers import Number
 from pathlib import Path
 from urllib.error import URLError, ContentTooShortError
@@ -14,12 +14,8 @@ from utilpaisagem.scenery.common import Coordinates, DOWNLOAD_RES, MIN_RES, MAX_
 from utilpaisagem.scenery.image_service import ImageService
 from utilpaisagem.gui.common import format_status, TileColors, QUIT, LOCALE
 from utilpaisagem.gui.settings import Settings
+lazy from utilpaisagem.gui.tile_manager import TileManager, QueuedTile
 
-if TYPE_CHECKING:
-    from utilpaisagem.gui.tile_manager import TileManager
-else:
-    class TileManager:
-        pass
 
 class NeedsRenewalError(Exception):
     pass
@@ -505,36 +501,37 @@ class Tile(object):
                 }
                 with open(self.log_path, 'w') as logfile:
                     self.log.write(logfile)
-                try:
-                    if self.is_protected():
-                        state = [TileColors.protected_good if errors == 0 else TileColors.protected_failed]
-                    else:
-                        state = [TileColors.good if errors == 0 else TileColors.failed]
-                    self.tile_manager.tile_queue.put_nowait((
-                        self.index,
-                        self.coordinates,
-                        self.get_path() / filename.name,
-                        state,
-                        str(self.get_path()).split(os.sep)[-2:],
-                    ))
-                except AttributeError:
-                    pass
+                    # if self.is_protected():
+                    #     state = [TileColors.protected_good if errors == 0 else TileColors.protected_failed]
+                    # else:
+                    #     state = [TileColors.good if errors == 0 else TileColors.failed]
+                # self.tile_manager.tile_queue.put_nowait((
+                #     self.index,
+                #     self.coordinates,
+                #     self.get_path() / filename.name,
+                #     state,
+                #     str(self.get_path()).split(os.sep)[-2:],
+                # ))
+                if self.tile_manager is not None:
+                    self.tile_manager.tile_queue.put_nowait((QueuedTile(tile=self)))
 
         except (URLError, ContentTooShortError) as e:
             if QUIT.is_set:
                 return
             try:
-                if self.is_protected:
-                    state = TileColors.protected_failed
-                else:
-                    state = TileColors.failed
-                self.tile_manager.tile_queue.put_nowait((
-                    self.index,
-                    self.coordinates,
-                    self.get_path() / filename.name,
-                    state,
-                    str(self.get_path()).split(os.sep)[-2:],
-                ))
+                # if self.is_protected:
+                #     state = TileColors.protected_failed
+                # else:
+                #     state = TileColors.failed
+                # self.tile_manager.tile_queue.put_nowait((
+                #     self.index,
+                #     self.coordinates,
+                #     self.get_path() / filename.name,
+                #     state,
+                #     str(self.get_path()).split(os.sep)[-2:],
+                # ))
+                if self.tile_manager is not None:
+                    self.tile_manager.tile_queue.put_nowait((QueuedTile(tile=self)))
             except AttributeError:
                 pass
             if self.resolution > MIN_RES:
@@ -573,17 +570,19 @@ class Tile(object):
                 if (self.get_path() / (self.index + '.png')).exists() or \
                     (self.get_path() / (self.index + '.dds')).exists():
                     try:
-                        if self.is_protected():
-                            state = TileColors.protected_failed
-                        else:
-                            state = TileColors.failed
-                        self.tile_manager.tile_queue.put_nowait((
-                            self.index,
-                            self.coordinates,
-                            self.get_path() / filename.name,
-                            state,
-                            str(self.get_path()).split(os.sep)[-2:],
-                        ))
+                        # if self.is_protected():
+                        #     state = TileColors.protected_failed
+                        # else:
+                        #     state = TileColors.failed
+                        # self.tile_manager.tile_queue.put_nowait((
+                        #     self.index,
+                        #     self.coordinates,
+                        #     self.get_path() / filename.name,
+                        #     state,
+                        #     str(self.get_path()).split(os.sep)[-2:],
+                        # ))
+                        if self.tile_manager is not None:
+                            self.tile_manager.tile_queue.put_nowait((QueuedTile(tile=self)))
                     except AttributeError:
                         pass
                 raise e
@@ -603,6 +602,13 @@ class Tile(object):
 
     def get_size(self) -> int:
         """Returns the size of the image file."""
+        # try:
+        #     self.get_path()
+        # else:
+        if self.log['INFO']['format'] == 'dds':
+            return os.path.getsize(self.get_path() / f'{self.index}.dds')
+        elif self.log['INFO']['format'] == 'png':
+            return os.path.getsize(self.get_path() / f'{self.index}.png')
         dds = self.get_path().glob(f'{self.index}.dds', case_sensitive=False)
         for file in dds:
             return os.path.getsize(file)
@@ -623,10 +629,12 @@ class Tile(object):
         log = self.get_path().glob(f'{self.index}.log', case_sensitive=False)
         for file in log:
             file.unlink()
-        if auto_clean:
-            self.tile_manager.tile_queue.put_nowait((-self.index, self.coordinates, 0, str(self.get_path()).split(os.sep)[-2:]))
-        else:
-            self.tile_manager.tile_queue.put_nowait((-self.index, self.coordinates, size, str(self.get_path()).split(os.sep)[-2:]))
+        if self.tile_manager is not None:
+            if auto_clean:
+                self.tile_manager.tile_queue.put_nowait((-self.index, self.coordinates, 0, str(self.get_path()).split(os.sep)[-2:]))
+            else:
+                # self.tile_manager.tile_queue.put_nowait((-self.index, self.coordinates, size, str(self.get_path()).split(os.sep)[-2:]))
+                self.tile_manager.tile_queue.put_nowait((self, True, size))
 
     @classmethod
     def tile_width(cls, lat):

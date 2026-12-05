@@ -1,4 +1,4 @@
-from typing import List, Dict, Union, TYPE_CHECKING
+from typing import List, Dict, Set, Union
 import os, configparser, math
 import tkinter as tk
 from queue import Queue
@@ -13,7 +13,9 @@ from utilpaisagem.gui.map_widget import MapWidget
 from utilpaisagem.gui.common import format_status, TileColors, LOCALE
 from utilpaisagem.gui.settings import Settings
 from utilpaisagem.scenery.common import Coordinates
-from utilpaisagem.scenery.tile import Tile
+from warnings import warn
+
+lazy from utilpaisagem.scenery.tile import Tile
 
 if 'DEBUG' in os.environ:
     print('*** TILE MANAGER DEBUG MODE ***')
@@ -63,6 +65,29 @@ class AgeList(list):
                 self.insert(i, item)
                 return
         self.append(item)
+
+class QueuedTile(object):
+    """Tile added to TileManager's tile_queue.
+
+    Arguments:
+        tile(Tile): Tile instance added to the queue.
+        delete(bool=False): if the tile is being deleted or not.
+        size(int=0): size of a deleted tile (if tile is not being deleted,
+                     size is calculated using Tile.get_size()).
+    """
+    tile:Tile
+    delete:bool
+    size:int
+
+    def __init__(self, tile:Tile, delete=False, size:int=0):
+        self.tile = tile
+        self.delete = delete
+        if delete:
+            if not size:
+                raise ValueError('Tile deletion must provide positive size')
+            self.size = size
+        else:
+            self.size = tile.get_size()
 
 class ManagedTile(object):
     coordinates:Coordinates
@@ -324,9 +349,12 @@ class TileManager(object):
     size_queue:Queue
     protected_queue:Queue
     protected_size:int
+    protected_tiles:Set[int]
     alert_protected:bool
 
     def __init__(self, upstream_queue:Queue, map_widget:MapWidget):
+        from utilpaisagem.scenery.tile import Tile
+
         self.settings = Settings()
         self.tile_queue = Queue()
         self.size_queue = Queue()
@@ -341,6 +369,7 @@ class TileManager(object):
         self.search_complete = False
         self.deleting_tiles = False
         self.protected_size = 0
+        self.protected_tiles = set()
         self.alert_protected = True
 
         self.map_widget.after(200, self.read_size_queue)
@@ -370,7 +399,15 @@ class TileManager(object):
         while not self.protected_queue.empty():
             item:Tile = self.protected_queue.get_nowait()
             if item.is_protected:
-                self.protected_size += item.get_size()
+                if item.index not in self.protected_tiles:
+                    self.protected_size += item.get_size()
+                self.protected_tiles.add(item.index)
+            else:
+                try:
+                    self.protected_tiles.remove(item.index)
+                    self.protected_size -= item.get_size()
+                except:
+                    pass
 
     def enforce_storage_limits(self):
         if not self.settings.auto_clean and self.disk_usage < self.settings.max_disk_usage:
@@ -534,89 +571,203 @@ class TileManager(object):
                 break
     
     def update(self):
+        tile:QueuedTile
+        
         updated_tiles = []
 
         while not self.tile_queue.empty():
             updated_tiles.append(self.tile_queue.get_nowait())
         for tile in updated_tiles:
-            gt_index, dt_index = tile[-1]
-            if tile[0] < 0: # Delete tile by index
-                try:
-                    if tile[2]:
-                        self.size_queue.put_nowait((abs(tile[0]), -tile[2]))
-                except IndexError:
-                    pass # self.read_size_queue() poped it already
-                try:
-                    t = self.great_tiles[gt_index].tiles[dt_index].tiles.pop(abs(tile[0]))
-                    if t.state in (TileColors.protected_good, TileColors.protected_failed, TileColors.protected_old):
-                        self.protected_size -= tile[2]
-                except KeyError:
-                    self.upstream_queue.put_nowait(format_status(
-                        _('Could not delete tile {index}: not found.').format(
-                            index=abs(tile[0]),
-                        ),
-                        self,
-                    ))
-                    continue
-                try: t.polygon.delete()
-                except AttributeError: pass
-                if gt_index in self.great_tiles:
-                    if dt_index in self.great_tiles[gt_index].tiles:
-                        if not self.great_tiles[gt_index].tiles[dt_index].tiles:
-                            t = self.great_tiles[gt_index].tiles.pop(dt_index)
+            if not isinstance(tile, QueuedTile):
+                warn(
+                    'Putting lists on Tilemanager.tile_queue is deprecated. Use QueuedTile instead.',
+                    DeprecationWarning,
+                    stacklevel=2
+                )
+                print(
+                    '***DEPRECATION:***',
+                    'Putting lists on Tilemanager.tile_queue is deprecated. Use QueuedTile instead.'
+                )
+                gt_index, dt_index = tile[-1]
+                if tile[0] < 0: # Delete tile by index
+                    try:
+                        if tile[2]:
+                            self.size_queue.put_nowait((abs(tile[0]), -tile[2]))
+                    except IndexError:
+                        pass # self.read_size_queue() poped it already
+                    try:
+                        t = self.great_tiles[gt_index].tiles[dt_index].tiles.pop(abs(tile[0]))
+                        if t.state in (TileColors.protected_good, TileColors.protected_failed, TileColors.protected_old):
+                            self.protected_size -= tile[2]
+                    except KeyError:
+                        self.upstream_queue.put_nowait(format_status(
+                            _('Could not delete tile {index}: not found.').format(
+                                index=abs(tile[0]),
+                            ),
+                            self,
+                        ))
+                        continue
+                    try: t.polygon.delete()
+                    except AttributeError: pass
+                    if gt_index in self.great_tiles:
+                        if dt_index in self.great_tiles[gt_index].tiles:
+                            if not self.great_tiles[gt_index].tiles[dt_index].tiles:
+                                t = self.great_tiles[gt_index].tiles.pop(dt_index)
+                                t.hide()
+                        if not self.great_tiles[gt_index].tiles:
+                            t = self.great_tiles.pop(gt_index)
                             t.hide()
-                    if not self.great_tiles[gt_index].tiles:
-                        t = self.great_tiles.pop(gt_index)
-                        t.hide()
+                else:
+                    if tile[3] in (TileColors.protected_good, TileColors.protected_failed, TileColors.protected_old):
+                        self.protected_size += os.path.getsize(tile[2])
+                    try:
+                        t = self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]]
+                    except KeyError:
+                        self.size_queue.put_nowait((TileAge(tile[0], os.path.getmtime(tile[2].with_suffix('.log'))), os.path.getsize(tile[2])))
+                        t = ManagedTile(
+                            coordinates=tile[1],
+                            index=tile[0],
+                            state=tile[3],
+                            map_widget=self.map_widget,
+                            upstream_queue=self.upstream_queue,
+                            size_queue=self.size_queue,
+                        )
+                        if gt_index not in self.great_tiles:
+                            gt = GreatTile(
+                                coordinates=GreatTile.index_to_coordinates(gt_index),
+                                map_widget=self.map_widget,
+                                upstream_queue=self.upstream_queue,
+                                size_queue=self.size_queue,
+                            )
+                            self.great_tiles[gt_index] = gt
+                        if dt_index not in self.great_tiles[gt_index].tiles:
+                            dt = DegreeTile(
+                                coordinates=DegreeTile.index_to_coordinates(dt_index),
+                                map_widget=self.map_widget,
+                                path=tile[2].parent,
+                                upstream_queue=self.upstream_queue,
+                                size_queue=self.size_queue,
+                            )
+                            self.great_tiles[gt_index].tiles[dt_index] = dt
+                    if tile[0] not in self.great_tiles[gt_index].tiles[dt_index].tiles:
+                        self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]] = t
+                    if self.great_tiles[gt_index].polygon is None and \
+                        self.detail_level == self.settings.detail_zero:
+                        self.great_tiles[gt_index].draw()
+                    elif self.great_tiles[gt_index].tiles[dt_index].polygon is None and \
+                        self.detail_level == self.settings.detail_degree:
+                        self.great_tiles[gt_index].tiles[dt_index].draw()
+                    elif self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]].polygon is None and \
+                        self.detail_level == self.settings.detail_tile:
+                        self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]].draw()
+                    elif self.detail_level == self.settings.detail_tile:
+                        self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]].state = tile[3]
+                        self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]].polygon.update(
+                            color=tile[3]
+                        )
             else:
-                self.size_queue.put_nowait((TileAge(tile[0], os.path.getmtime(tile[2].with_suffix('.log'))), os.path.getsize(tile[2])))
-                if tile[3] in (TileColors.protected_good, TileColors.protected_failed, TileColors.protected_old):
-                    self.protected_size += os.path.getsize(tile[2])
-                try:
-                    t = self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]]
-                except KeyError:
-                    t = ManagedTile(
-                        coordinates=tile[1],
-                        index=tile[0],
-                        state=tile[3],
-                        map_widget=self.map_widget,
-                        upstream_queue=self.upstream_queue,
-                        size_queue=self.size_queue,
-                    )
-                    if gt_index not in self.great_tiles:
-                        gt = GreatTile(
-                            coordinates=GreatTile.index_to_coordinates(gt_index),
+                dt_index = tile.tile.get_path().name
+                gt_index = tile.tile.get_path().parent.name
+                if tile.delete:
+                    self.size_queue.put_nowait(tile.tile.index, -tile.size)
+                    if tile.tile.is_protected():
+                        try:
+                            self.protected_tiles.remove(tile.tile.index)
+                            self.protected_size -= tile.size
+                        except KeyError:
+                            pass
+                    try:
+                        mt = self.great_tiles[gt_index].tiles[dt_index].tiles.pop(tile.tile.index)
+                    except KeyError:
+                        self.upstream_queue.put_nowait(format_status(
+                            _('Could not delete tile {index}: not found.').format(
+                                index=abs(tile[0]),
+                            ),
+                            self,
+                        ))
+                        continue
+                    try:
+                        mt.polygon.delete()
+                    except AttributeError:
+                        pass
+                    if gt_index in self.great_tiles:
+                        if dt_index in self.great_tiles[gt_index].tiles:
+                            if not self.great_tiles[gt_index].tiles[dt_index].tiles:
+                                dt.self.great_tile[gt_index].tiles.pop(dt_index)
+                                dt.hide()
+                        if not self.great_tiles[gt_index].tiles:
+                            gt = self.great_tiles.pop(gt_index)
+                            gt.hide()
+                else:
+                    self.protected_queue.put_nowait(tile.tile)
+                    try:
+                        t = self.great_tiles[gt_index].tiles[dt_index].tiles[tile.tile.index]
+                    except KeyError:
+                        self.size_queue.put_nowait(
+                            (
+                                TileAge(
+                                    tile.tile.index,
+                                    os.path.getmtime(tile.tile.get_path() / f'{tile.tile.index}.log'),
+                                ),
+                                tile.size,
+                            ),
+                        )
+                        state = TileColors.failed
+                        if tile.tile.is_protected():
+                            if tile.tile.is_failed:
+                                state = TileColors.protected_failed
+                            elif tile.tile.is_old():
+                                state = TileColors.protected_old
+                            else:
+                                state = TileColors.protected_good
+                        else:
+                            if tile.tile.is_failed:
+                                state = TileColors.failed
+                            elif tile.tile.is_old():
+                                state = TileColors.old
+                            else:
+                                state = TileColors.good
+                        t = ManagedTile(
+                            coordinates=tile.tile.coordinates,
+                            index=tile.tile.index,
+                            state=state,
                             map_widget=self.map_widget,
                             upstream_queue=self.upstream_queue,
                             size_queue=self.size_queue,
                         )
-                        self.great_tiles[gt_index] = gt
-                    if dt_index not in self.great_tiles[gt_index].tiles:
-                        dt = DegreeTile(
-                            coordinates=DegreeTile.index_to_coordinates(dt_index),
-                            map_widget=self.map_widget,
-                            path=tile[2].parent,
-                            upstream_queue=self.upstream_queue,
-                            size_queue=self.size_queue,
+                        if gt_index not in self.great_tiles:
+                            gt = GreatTile(
+                                coordinates=GreatTile.index_to_coordinates(gt_index),
+                                map_widget=self.map_widget,
+                                upstream_queue=self.upstream_queue,
+                                size_queue=self.size_queue,
+                            )
+                            self.great_tiles[gt_index] = gt
+                        if dt_index not in self.great_tiles[gt_index].tiles:
+                            dt = DegreeTile(
+                                coordinates=DegreeTile.index_to_coordinates(dt_index),
+                                map_widget=self.map_widget,
+                                path=tile[2].parent,
+                                upstream_queue=self.upstream_queue,
+                                size_queue=self.size_queue,
+                            )
+                            self.great_tiles[gt_index].tiles[dt_index] = dt
+                    if tile.tile.index not in self.great_tiles[gt_index].tiles[dt_index].tiles:
+                        self.great_tiles[gt_index].tiles[dt_index].tiles[tile.tile.index] = t
+                    if self.great_tiles[gt_index].polygon is None and \
+                        self.detail_level == self.settings.detail_zero:
+                        self.great_tiles[gt_index].draw()
+                    elif self.great_tiles[gt_index].tiles[dt_index].polygon is None and \
+                        self.detail_level == self.settings.detail_degree:
+                        self.great_tiles[gt_index].tiles[dt_index].draw()
+                    elif self.great_tiles[gt_index].tiles[dt_index].tiles[tile.tile.index].polygon is None and \
+                        self.detail_level == self.settings.detail_tile:
+                        self.great_tiles[gt_index].tiles[dt_index].tiles[tile.tile.index].draw()
+                    elif self.detail_level == self.settings.detail_tile:
+                        self.great_tiles[gt_index].tiles[dt_index].tiles[tile.tile.index].state = state
+                        self.great_tiles[gt_index].tiles[dt_index].tiles[tile.tile.index].polygon.update(
+                            color=state
                         )
-                        self.great_tiles[gt_index].tiles[dt_index] = dt
-                if tile[0] not in self.great_tiles[gt_index].tiles[dt_index].tiles:
-                    self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]] = t
-                if self.great_tiles[gt_index].polygon is None and \
-                    self.detail_level == self.settings.detail_zero:
-                    self.great_tiles[gt_index].draw()
-                elif self.great_tiles[gt_index].tiles[dt_index].polygon is None and \
-                    self.detail_level == self.settings.detail_degree:
-                    self.great_tiles[gt_index].tiles[dt_index].draw()
-                elif self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]].polygon is None and \
-                    self.detail_level == self.settings.detail_tile:
-                    self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]].draw()
-                elif self.detail_level == self.settings.detail_tile:
-                    self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]].state = tile[3]
-                    self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]].polygon.update(
-                        color=tile[3]
-                    )
-
         if updated_tiles or self.map_widget.updated:
             try:
                 self.update_active_tiles()
