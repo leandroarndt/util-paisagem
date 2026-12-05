@@ -76,7 +76,7 @@ class Tile(object):
             'lines': 1,
             'columns': 1,
             'failures': [],
-            'frozen': False,
+            'protected': False,
         })
         self.log.add_section('INFO')
         self.log_path = self.get_path() / f'{self.index}.log'
@@ -211,13 +211,19 @@ class Tile(object):
             return True
         return False
 
-    def is_frozen(self):
-        """Returns True if tile is set "frozen" (not to be deleted by age or storage limit)."""
-        return self.log['INFO']['frozen'] == 'True'
+    def is_protected(self):
+        """Returns True if tile is set protected (not to be deleted by age or storage limit)."""
+        return self.log['INFO']['protected'] == 'True'
     
-    def freeze(self):
-        """Sets tile as "frozen" (not to be deleted by age or storage limit)."""
-        self.log['INFO']['frozen'] = True
+    def protect(self):
+        """Sets tile as protected (not to be deleted by age or storage limit)."""
+        self.log['INFO']['protected'] = True
+        with open(self.log_path, 'w') as logfile:
+            self.log.write(logfile)
+
+    def unprotect(self):
+        """Sets tile as not protected (can be deleted by age or storage limit)."""
+        self.log['INFO']['protected'] = False
         with open(self.log_path, 'w') as logfile:
             self.log.write(logfile)
 
@@ -490,8 +496,8 @@ class Tile(object):
                 with open(self.log_path, 'w') as logfile:
                     self.log.write(logfile)
                 try:
-                    if self.is_frozen():
-                        state = [TileColors.frozen_good if errors == 0 else TileColors.frozen_failed]
+                    if self.is_protected():
+                        state = [TileColors.protected_good if errors == 0 else TileColors.protected_failed]
                     else:
                         state = [TileColors.good if errors == 0 else TileColors.failed]
                     tile_manager_queue.put_nowait((
@@ -508,8 +514,8 @@ class Tile(object):
             if QUIT.is_set:
                 return
             try:
-                if self.is_frozen:
-                    state = TileColors.frozen_failed
+                if self.is_protected:
+                    state = TileColors.protected_failed
                 else:
                     state = TileColors.failed
                 tile_manager_queue.put_nowait((
@@ -557,8 +563,8 @@ class Tile(object):
                 if (self.get_path() / (self.index + '.png')).exists() or \
                     (self.get_path() / (self.index + '.dds')).exists():
                     try:
-                        if self.is_frozen():
-                            state = TileColors.frozen_failed
+                        if self.is_protected():
+                            state = TileColors.protected_failed
                         else:
                             state = TileColors.failed
                         tile_manager_queue.put_nowait((
