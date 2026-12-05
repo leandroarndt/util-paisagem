@@ -36,7 +36,7 @@ Help()
    echo "Syntax: install.sh [-h|p]"
    echo "Options:"
    echo "-h     Print this help."
-   echo "-p     Set Python runtime (3.13 or greater)."
+   echo "-p     Set Python runtime (3.15 or greater)."
    echo
 }
 

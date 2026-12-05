@@ -13,6 +13,7 @@
 - Remember last flight plan directory.
 - Change default telnet port to 5999 in order to avoid conflicts.
 - If single tile download is commanded, but the same tile is already queued (same index and resolution), it is not added again.
+- Minimum Python version is now 3.15.
 
 ## 0.7.0
 
