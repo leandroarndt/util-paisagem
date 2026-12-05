@@ -1,5 +1,5 @@
 """Settings window and ini file reader."""
-from typing import TYPE_CHECKING, List, Dict
+from typing import List, Dict
 import math, webbrowser
 from decimal import Decimal
 from pathlib import Path
@@ -12,12 +12,7 @@ from utilpaisagem.gui.common import validate_float, validate_int, PADDING, LOCAL
 from utilpaisagem.gui.settings import Settings
 from utilpaisagem.scenery.common import RESOLUTIONS, COMPRESSION
 from utilpaisagem.scenery.image_service import IMAGE_SERVICES
-
-if TYPE_CHECKING:
-    from utilpaisagem.gui.main import MainWindow
-else:
-    class MainWindow:
-        pass
+lazy from utilpaisagem.gui.main import MainWindow
     
 class Distance(ttk.Frame):
     resolution:int

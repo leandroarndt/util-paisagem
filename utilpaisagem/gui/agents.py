@@ -1,4 +1,3 @@
-from typing import TYPE_CHECKING
 from pathlib import Path
 from threading import Thread
 from queue import Queue, ShutDown, Empty
@@ -16,12 +15,7 @@ from utilpaisagem.gui.common import format_status, LOCALE
 from utilpaisagem.gui.settings import Settings
 from utilpaisagem.gui.state import State
 from utilpaisagem.gui.tile_manager import TileManager
-
-if TYPE_CHECKING:
-    from utilpaisagem.gui.main import MainWindow
-else:
-    class MainWindow(object):
-        pass
+lazy from utilpaisagem.gui.main import MainWindow
 
 class Downloader(object):
     """
@@ -53,7 +47,7 @@ class Downloader(object):
         self.root = root
         self.upstream_queue = upstream_queue
         self.download_manager = download_manager
-        self.tile_manager = TileManager
+        self.tile_manager = tile_manager
         self.settings = Settings()
         self.interval = interval
         self.idle_interval = idle_interval
