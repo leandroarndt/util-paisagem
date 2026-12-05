@@ -722,14 +722,14 @@ class TileManager(object):
                         )
                         state = TileColors.failed
                         if tile.tile.is_protected():
-                            if tile.tile.is_failed:
+                            if tile.tile.is_failed():
                                 state = TileColors.protected_failed
                             elif tile.tile.is_old():
                                 state = TileColors.protected_old
                             else:
                                 state = TileColors.protected_good
                         else:
-                            if tile.tile.is_failed:
+                            if tile.tile.is_failed():
                                 state = TileColors.failed
                             elif tile.tile.is_old():
                                 state = TileColors.old
