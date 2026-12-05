@@ -322,6 +322,7 @@ class TileManager(object):
     map_widget:MapWidget
     tile_queue:Queue
     size_queue:Queue
+    protected_queue:Queue
     protected_size:int
     alert_protected:bool
 
@@ -329,6 +330,7 @@ class TileManager(object):
         self.settings = Settings()
         self.tile_queue = Queue()
         self.size_queue = Queue()
+        self.protected_queue = Queue()
         self.upstream_queue, self.map_widget = upstream_queue, map_widget
         self.active_tiles = []
         self.great_tiles = {}
@@ -342,6 +344,7 @@ class TileManager(object):
         self.alert_protected = True
 
         self.map_widget.after(200, self.read_size_queue)
+        self.map_widget.after(200, self.read_protected_queue)
 
     def read_size_queue(self):
         while not self.size_queue.empty():
@@ -363,6 +366,12 @@ class TileManager(object):
 
         self.map_widget.after(200, self.read_size_queue)
     
+    def read_protected_queue(self):
+        while not self.protected_queue.empty():
+            item:Tile = self.protected_queue.get_nowait()
+            if item.is_protected:
+                self.protected_size += item.get_size()
+
     def enforce_storage_limits(self):
         if not self.settings.auto_clean and self.disk_usage < self.settings.max_disk_usage:
             self.upstream_queue.put_nowait(format_status(
@@ -415,10 +424,7 @@ class TileManager(object):
                     t = Tile(delete_list.pop(0).index, tile_manager=self)
                     if not t.is_protected():
                         path = t.get_path()
-                        if (path / f'{t.index}.png').exists():
-                            self.disk_usage -= os.path.getsize(path / f'{t.index}.png')
-                        elif (path / f'{t.index}.dds').exists():
-                            self.disk_usage -= os.path.getsize(path / f'{t.index}.dds')
+                        self.disk_usage -= t.get_size()
                         t.delete_files(auto_clean=True) # It already communicates with TileManager.tile_queue
                 self.upstream_queue.put_nowait(format_status(
                     _('Finished deleting unused tiles. Current disk usage: {space} MB.').format(

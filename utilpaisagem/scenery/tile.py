@@ -229,12 +229,14 @@ class Tile(object):
         self.log['INFO']['protected'] = True
         with open(self.log_path, 'w') as logfile:
             self.log.write(logfile)
+        self.tile_manager.protected_queue.put_nowait(self)
 
     def unprotect(self):
         """Sets tile as not protected (can be deleted by age or storage limit)."""
         self.log['INFO']['protected'] = False
         with open(self.log_path, 'w') as logfile:
             self.log.write(logfile)
+        self.tile_manager.protected_queue.put_nowait(self)
 
     def retrieve(
         self,
@@ -587,7 +589,7 @@ class Tile(object):
                 raise e
 
     def files_exist(self) -> bool:
-        """Returns true if any of .DDS, .PNG or .LOG files exist"""
+        """Returns true if any of .DDS, .PNG or .LOG files exist."""
         dds = self.get_path().glob(f'{self.index}.dds', case_sensitive=False)
         for file in dds:
             return True
@@ -599,6 +601,14 @@ class Tile(object):
             return True
         return False
 
+    def get_size(self) -> int:
+        """Returns the size of the image file."""
+        dds = self.get_path().glob(f'{self.index}.dds', case_sensitive=False)
+        for file in dds:
+            return os.path.getsize(file)
+        png = self.get_path().glob(f'{self.index}.png', case_sensitive=False)
+        for file in png:
+            return os.path.getsize(file)
 
     def delete_files(self, auto_clean=False):
         size = 0
