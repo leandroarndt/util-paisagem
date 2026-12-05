@@ -630,11 +630,11 @@ class Tile(object):
         for file in log:
             file.unlink()
         if self.tile_manager is not None:
-            if auto_clean:
+            if auto_clean or size == 0:
                 self.tile_manager.tile_queue.put_nowait((-self.index, self.coordinates, 0, str(self.get_path()).split(os.sep)[-2:]))
             else:
                 # self.tile_manager.tile_queue.put_nowait((-self.index, self.coordinates, size, str(self.get_path()).split(os.sep)[-2:]))
-                self.tile_manager.tile_queue.put_nowait((self, True, size))
+                self.tile_manager.tile_queue.put_nowait((QueuedTile(tile=self, delete=True, size=size)))
 
     @classmethod
     def tile_width(cls, lat):

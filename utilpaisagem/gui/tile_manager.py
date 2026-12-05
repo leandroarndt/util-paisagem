@@ -617,6 +617,10 @@ class TileManager(object):
                         if not self.great_tiles[gt_index].tiles:
                             t = self.great_tiles.pop(gt_index)
                             t.hide()
+                    self.upstream_queue.put_nowait(format_status(
+                        _('Tile {index} deleted.').format(index=abs(tile[0])),
+                        self,
+                    )) # This is the end of the deletion process.
                 else:
                     if tile[3] in (TileColors.protected_good, TileColors.protected_failed, TileColors.protected_old):
                         self.protected_size += os.path.getsize(tile[2])
@@ -669,7 +673,7 @@ class TileManager(object):
                 dt_index = tile.tile.get_path().name
                 gt_index = tile.tile.get_path().parent.name
                 if tile.delete:
-                    self.size_queue.put_nowait(tile.tile.index, -tile.size)
+                    self.size_queue.put_nowait((tile.tile.index, -tile.size))
                     if tile.tile.is_protected():
                         try:
                             self.protected_tiles.remove(tile.tile.index)
@@ -693,11 +697,15 @@ class TileManager(object):
                     if gt_index in self.great_tiles:
                         if dt_index in self.great_tiles[gt_index].tiles:
                             if not self.great_tiles[gt_index].tiles[dt_index].tiles:
-                                dt.self.great_tile[gt_index].tiles.pop(dt_index)
+                                dt = self.great_tiles[gt_index].tiles.pop(dt_index)
                                 dt.hide()
                         if not self.great_tiles[gt_index].tiles:
                             gt = self.great_tiles.pop(gt_index)
                             gt.hide()
+                    self.upstream_queue.put_nowait(format_status(
+                        _('Tile {index} deleted.').format(index=tile.tile.index),
+                        self,
+                    )) # This is the end of the deletion process.
                 else:
                     self.protected_queue.put_nowait(tile.tile)
                     try:
