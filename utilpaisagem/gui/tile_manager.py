@@ -755,7 +755,7 @@ class TileManager(object):
                             dt = DegreeTile(
                                 coordinates=DegreeTile.index_to_coordinates(dt_index),
                                 map_widget=self.map_widget,
-                                path=tile[2].parent,
+                                path=tile.tile.get_path(),
                                 upstream_queue=self.upstream_queue,
                                 size_queue=self.size_queue,
                             )
