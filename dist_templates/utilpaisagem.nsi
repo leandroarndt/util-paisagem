@@ -1,7 +1,7 @@
 ﻿!include MUI2.nsh
 
-!define APP_NAME "${app_name}"
-!define APP_VERSION "${app_version}"
+!define APP_NAME "$app_name"
+!define APP_VERSION "$app_version"
 !define APP_ICON "resources\images\utilpaisagem.ico"
 !define MUI_ICON "${APP_ICON}"
 !define MUI_UNICON "${APP_ICON}"
