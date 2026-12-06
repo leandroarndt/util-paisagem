@@ -940,11 +940,19 @@ class MainWindow(object):
         tile = Tile(self.index, tile_manager=self.tile_manager, upstream_queue=self.upstream_queue)
         tile.protect()
 
-    # TODO:
     def protect_region(self):
         region = self.download_manager.get_region(self.lat, self.lon, add=False)
         for tile in region:
-            tile.protect()
+            tile.unprotect()
+
+    def unprotect_tile(self):
+        tile = Tile(self.index, tile_manager=self.tile_manager, upstream_queue=self.upstream_queue)
+        tile.protect()
+
+    def unprotect_region(self):
+        region = self.download_manager.get_region(self.lat, self.lon, add=False)
+        for tile in region:
+            tile.unprotect()
 
     def download_route(self):
         distances = list(self.settings.distances.keys())
