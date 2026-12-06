@@ -90,9 +90,13 @@ class MainWindow(object):
     lon_var:tk.StringVar
     lon_label:ttk.Label
     lon_input:tk.Text
-    download_tile_button:tk.Button
-    download_region_button:tk.Button
-    add_waypoint_button:tk.Button
+    download_tile_button:ttk.Button
+    download_region_button:ttk.Button
+    protect_tile_button:ttk.Button
+    protect_region_button:ttk.Button
+    delete_tile_button:ttk.Button
+    delete_region_button:ttk.Button
+    add_waypoint_button:ttk.Button
     current_waypoint:int # index in self.waypoints
     waypoints_var:tk.Variable
     waypoints_frame:ttk.Frame
@@ -330,21 +334,33 @@ class MainWindow(object):
             text=_('Download region'),
             command=self.download_region,
         )
+        self.protect_tile_button = ttk.Button(
+            self.coordinates_frame,
+            text=_('Protect tile'),
+            command=self.protect_tile,
+        )
+        self.protect_region_button = ttk.Button(
+            self.coordinates_frame,
+            text=_('Protect region'),
+            command=self.protect_region,
+        )
         self.add_waypoint_button=ttk.Button(
             self.coordinates_frame,
             text=_('Add waypoint'),
             command=self.waypoint_button_press
         )
-        self.coordinates_frame.columnconfigure(1, weight=1)
+        self.coordinates_frame.columnconfigure((0,1), weight=1)
         self.index_label.grid(column=0, row=0, sticky=tk.E)
-        self.index_input.grid(column=1, row=0)
+        self.index_input.grid(column=1, row=0, sticky=tk.W+tk.E)
         self.lat_label.grid(column=0, row=1, sticky=tk.E)
-        self.lat_input.grid(column=1, row=1)
+        self.lat_input.grid(column=1, row=1, sticky=tk.W+tk.E)
         self.lon_label.grid(column=0, row=2, sticky=tk.E)
-        self.lon_input.grid(column=1, row=2)
-        self.download_tile_button.grid(column=0, row=3, columnspan=2, sticky=tk.W+tk.E)
-        self.download_region_button.grid(column=0, row=4, columnspan=2, sticky=tk.W+tk.E)
-        self.add_waypoint_button.grid(column=0, row=5, columnspan=2, sticky=tk.W+tk.E)
+        self.lon_input.grid(column=1, row=2, sticky=tk.W+tk.E)
+        self.download_tile_button.grid(column=0, row=3, sticky=tk.W+tk.E)
+        self.download_region_button.grid(column=1, row=3, sticky=tk.W+tk.E)
+        self.protect_tile_button.grid(column=0, row=4, sticky=tk.W+tk.E)
+        self.protect_region_button.grid(column=1, row=4, sticky=tk.W+tk.E)
+        self.add_waypoint_button.grid(column=0, row=6, columnspan=2, sticky=tk.W+tk.E)
         self.index_var.set(Tile.coordinates_to_index(lat=0, lon=0))
         self.index_input.bind('<FocusOut>', lambda *args, **kwargs: self.int_input_focus_out('index', *args, **kwargs))
         self.lat_input.bind('<FocusOut>', lambda *args, **kwargs: self.float_input_focus_out('lat', *args, **kwargs))
@@ -919,6 +935,16 @@ class MainWindow(object):
     
     def download_region(self):
         self.download_manager.recenter(lat=self.lat, lon=self.lon)
+
+    def protect_tile(self):
+        tile = Tile(self.index, tile_manager=self.tile_manager, upstream_queue=self.upstream_queue)
+        tile.protect()
+
+    # TODO:
+    def protect_region(self):
+        region = self.download_manager.get_region(self.lat, self.lon, add=False)
+        for tile in region:
+            tile.protect()
 
     def download_route(self):
         distances = list(self.settings.distances.keys())
