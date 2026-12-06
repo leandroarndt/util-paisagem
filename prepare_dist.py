@@ -21,3 +21,5 @@ for file, dest in files.items():
         contents = template.safe_substitute(info)
     with open(Path(dest) / file, 'w') as destination:
         destination.write(contents)
+
+print('Change AppImage/usr/share/metainfo to reflect Changelog.md.')
