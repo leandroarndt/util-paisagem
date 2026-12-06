@@ -398,7 +398,7 @@ class TileManager(object):
     def read_protected_queue(self):
         while not self.protected_queue.empty():
             item:Tile = self.protected_queue.get_nowait()
-            if item.is_protected:
+            if item.is_protected():
                 if item.index not in self.protected_tiles:
                     self.protected_size += item.get_size()
                 self.protected_tiles.add(item.index)
