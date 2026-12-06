@@ -17,6 +17,12 @@ fi
 if [ -e "dist/utilpaisagem-appimage" ]; then
     rm -r dist/utilpaisagem-appimage
 fi
+if [ -e "appimagetool-x86_64.AppImage" ]; then
+    rm appimagetool-x86_64.AppImage
+fi
+if [ -e "quick-sharun.sh" ]; then
+    rm quick-sharun.sh
+fi
 echo "Building Linux distributable..."
 pyinstaller utilpaisagem-appimage.spec
 echo "Downloading latest appimagetool..."
