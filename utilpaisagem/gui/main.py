@@ -264,8 +264,16 @@ class MainWindow(object):
             command=lambda: webbrowser.open('https://github.com/leandroarndt/util-paisagem/releases/latest'),
         )
         self.help_menu.add_command(
+            label=_('License'),
+            command=lambda: webbrowser.open('https://raw.githubusercontent.com/leandroarndt/util-paisagem/refs/heads/main/LICENSE'),
+        )
+        self.help_menu.add_command(
             label=_('Found a bug?'),
             command=lambda: webbrowser.open('https://github.com/leandroarndt/util-paisagem/issues'),
+        )
+        self.help_menu.add_command(
+            label=_('Contributors list'),
+            command=lambda: webbrowser.open('https://github.com/leandroarndt/util-paisagem/wiki/Contributors'),
         )
         self.help_menu.add_command(
             label=_('Contribute'),
