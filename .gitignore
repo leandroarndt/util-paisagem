@@ -219,3 +219,7 @@ __marimo__/
 # Custom
 *~
 variables.env
+utilpaisagem.nsi
+scripts/extractmessages
+!dist_templates/utilpaisagem.nsi
+!dist_templates/extractmessages
