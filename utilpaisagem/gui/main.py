@@ -421,6 +421,11 @@ class MainWindow(object):
             text=_('Download route'),
             command=self.download_route,
         )
+        self.protect_route_button = ttk.Button(
+            self.waypoints_frame,
+            text=_('Protect route'),
+            command=self.protect_route,
+        )
         self.waypoints_frame.columnconfigure(0, weight=1)
         self.waypoints_frame.columnconfigure(1, weight=1)
         self.waypoints_frame.columnconfigure(2, weight=1)
@@ -434,7 +439,8 @@ class MainWindow(object):
         self.waypoints_down_button.grid(column=2, row=3, sticky=tk.W+tk.E)
         self.load_route_button.grid(column=0, row=4, sticky=tk.W+tk.E)
         self.clear_route_button.grid(column=1, row=4, columnspan=2, sticky=tk.W+tk.E)
-        self.download_route_button.grid(column=0, row=5, columnspan=3, sticky=tk.W+tk.E)
+        self.download_route_button.grid(column=0, row=5, columnspan=1, sticky=tk.W+tk.E)
+        self.protect_route_button.grid(column=1, row=5, columnspan=2, sticky=tk.W+tk.E)
         self.waypoints_frame.pack(fill=tk.X)
         # Following
         self.follow_frame = ttk.Frame(self.toolbar_frame, padding=PADDING)
@@ -943,18 +949,19 @@ class MainWindow(object):
     def protect_region(self):
         region = self.download_manager.get_region(self.lat, self.lon, add=False)
         for tile in region:
-            tile.unprotect()
+            tile.protect()
 
     def unprotect_tile(self):
         tile = Tile(self.index, tile_manager=self.tile_manager, upstream_queue=self.upstream_queue)
-        tile.protect()
+        tile.unprotect()
 
     def unprotect_region(self):
         region = self.download_manager.get_region(self.lat, self.lon, add=False)
         for tile in region:
             tile.unprotect()
 
-    def download_route(self):
+    def get_route(self):
+        wp_list = []
         distances = list(self.settings.distances.keys())
         distances.sort()
         step = METER_SIZE / 1000 # distances[0]
@@ -967,14 +974,63 @@ class MainWindow(object):
             heading = coord1.heading_initial(coord2)
             for s in range(stops):
                 mid_coord = coord1.offset(heading, s*step)
-                self.download_manager.recenter(
-                    float(mid_coord.lat),
-                    float(mid_coord.lon),
-                )
-            self.download_manager.recenter(
-                float(coord2.lat),
-                float(coord2.lon),
+                # self.download_manager.recenter(
+                #     float(mid_coord.lat),
+                #     float(mid_coord.lon),
+                # )
+                wp_list.append((float(mid_coord.lat), float(mid_coord.lon)))
+            wp_list.append((float(coord2.lat), float(coord2.lon)))
+            # self.download_manager.recenter(
+            #     float(coord2.lat),
+            #     float(coord2.lon),
+            # )
+        return wp_list
+
+    def download_route(self):
+        # distances = list(self.settings.distances.keys())
+        # distances.sort()
+        # step = METER_SIZE / 1000 # distances[0]
+        # route = self.waypoints.copy()
+        # route.reverse() # DownloadManager puts last center first
+        # for i, wp in enumerate(route[:-1]):
+        #     coord1 = LatLon(*wp.position)
+        #     coord2 = LatLon(*route[i+1].position)
+        #     stops = int(coord1.distance(coord2) // step)
+        #     heading = coord1.heading_initial(coord2)
+        #     for s in range(stops):
+        #         mid_coord = coord1.offset(heading, s*step)
+        #         self.download_manager.recenter(
+        #             float(mid_coord.lat),
+        #             float(mid_coord.lon),
+        #         )
+        #     self.download_manager.recenter(
+        #         float(coord2.lat),
+        #         float(coord2.lon),
+        #     )
+        wp_list = self.get_route()
+        for wp in wp_list:
+            self.download_manager.recenter(*wp)
+
+    def protect_route(self):
+        wp_list = self.get_route()
+        tiles = set()
+        for wp in wp_list:
+            region = self.download_manager.get_region(lat=wp[0], lon=wp[1], add=False)
+            for tile in region:
+                tiles.add(tile)
+        for tile in tiles:
+            tile.protect()
+
+    def unprotect_route(self):
+        wp_list = self.get_route()
+        for wp in wp_list:
+            tile = Tile(
+                lat=wp[0],
+                lon=wp[1],
+                upstream_queue=self.upstream_queue,
+                tile_manager=self.tile_manager
             )
+            tile.unprotect()
 
     # Aircraft following
     def follow(self):
