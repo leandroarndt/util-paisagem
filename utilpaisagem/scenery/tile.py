@@ -234,14 +234,6 @@ class Tile(object):
         self.log['INFO']['protected'] = 'True'
         with open(self.log_path, 'w') as logfile:
             self.log.write(logfile)
-        if not self.log_path.exists():
-            if self.upstream_queue is None:
-                print(f'Tile {self.index} log file not found.')
-            else:
-                self.upstream_queue.put_nowait(format_status(
-                    _('Tile {index} log file not found.').format(index=self.index),
-                    self,
-                ))
         self.tile_manager.protected_queue.put_nowait(self)
         self.tile_manager.tile_queue.put_nowait(QueuedTile(self))
         if self.upstream_queue is None:
