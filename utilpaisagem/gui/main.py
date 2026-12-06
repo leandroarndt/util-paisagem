@@ -633,10 +633,20 @@ class MainWindow(object):
             elif what == 'lon' and not (-180 <= value <= 180):
                 what_var[what].set(str(self.lon))
                 return
-            self.__dict__[what] = value
         except NumberFormatError:
             what_var[what].set(str(self.__dict__[what]))
             return
+        
+        # Verify if the value was changed
+        if what == 'lat':
+            if value == self.lat:
+                return
+        elif what == 'lon':
+            if value == self.lon:
+                return
+        self.__dict__[what] = value
+        
+        # Create marker
         if what in ['lat', 'lon']:
             self.select_tile(mark=True, set_index=True, fit_map=self.settings.zoom_selected)
     
