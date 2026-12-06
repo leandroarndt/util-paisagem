@@ -667,7 +667,7 @@ class TileManager(object):
                     elif self.detail_level == self.settings.detail_tile:
                         self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]].state = tile[3]
                         self.great_tiles[gt_index].tiles[dt_index].tiles[tile[0]].polygon.update(
-                            color=tile[3]
+                            outline_color=tile[3]
                         )
             else:
                 dt_index = tile.tile.get_path().name
@@ -708,6 +708,21 @@ class TileManager(object):
                     )) # This is the end of the deletion process.
                 else:
                     self.protected_queue.put_nowait(tile.tile)
+                    state = TileColors.failed
+                    if tile.tile.is_protected():
+                        if tile.tile.is_failed():
+                            state = TileColors.protected_failed
+                        elif tile.tile.is_old():
+                            state = TileColors.protected_old
+                        else:
+                            state = TileColors.protected_good
+                    else:
+                        if tile.tile.is_failed():
+                            state = TileColors.failed
+                        elif tile.tile.is_old():
+                            state = TileColors.old
+                        else:
+                            state = TileColors.good
                     try:
                         t = self.great_tiles[gt_index].tiles[dt_index].tiles[tile.tile.index]
                     except KeyError:
@@ -720,21 +735,6 @@ class TileManager(object):
                                 tile.size,
                             ),
                         )
-                        state = TileColors.failed
-                        if tile.tile.is_protected():
-                            if tile.tile.is_failed():
-                                state = TileColors.protected_failed
-                            elif tile.tile.is_old():
-                                state = TileColors.protected_old
-                            else:
-                                state = TileColors.protected_good
-                        else:
-                            if tile.tile.is_failed():
-                                state = TileColors.failed
-                            elif tile.tile.is_old():
-                                state = TileColors.old
-                            else:
-                                state = TileColors.good
                         t = ManagedTile(
                             coordinates=tile.tile.coordinates,
                             index=tile.tile.index,
@@ -774,7 +774,7 @@ class TileManager(object):
                     elif self.detail_level == self.settings.detail_tile:
                         self.great_tiles[gt_index].tiles[dt_index].tiles[tile.tile.index].state = state
                         self.great_tiles[gt_index].tiles[dt_index].tiles[tile.tile.index].polygon.update(
-                            color=state
+                            outline_color=state
                         )
         if updated_tiles or self.map_widget.updated:
             try:

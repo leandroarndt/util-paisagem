@@ -222,17 +222,59 @@ class Tile(object):
     
     def protect(self):
         """Sets tile as protected (not to be deleted by age or storage limit)."""
-        self.log['INFO']['protected'] = True
+        if not self.log_path.exists():
+            if self.upstream_queue is None:
+                print(f'Tile {self.index}\'s log file not found.')
+            else:
+                self.upstream_queue.put_nowait(format_status(
+                    _('Tile {index}\'s log file not found.').format(index=self.index),
+                    self,
+                ))
+            return
+        self.log['INFO']['protected'] = 'True'
         with open(self.log_path, 'w') as logfile:
             self.log.write(logfile)
+        if not self.log_path.exists():
+            if self.upstream_queue is None:
+                print(f'Tile {self.index} log file not found.')
+            else:
+                self.upstream_queue.put_nowait(format_status(
+                    _('Tile {index} log file not found.').format(index=self.index),
+                    self,
+                ))
         self.tile_manager.protected_queue.put_nowait(self)
+        self.tile_manager.tile_queue.put_nowait(QueuedTile(self))
+        if self.upstream_queue is None:
+            print(f'Tile {self.index} protected from automatic deletion.')
+        else:
+            self.upstream_queue.put_nowait(format_status(
+                _('Tile {index} protected from automatic deletion.').format(index=self.index),
+                self,
+            ))
 
     def unprotect(self):
         """Sets tile as not protected (can be deleted by age or storage limit)."""
-        self.log['INFO']['protected'] = False
+        if not self.log_path.exists():
+            if self.upstream_queue is None:
+                print(f'Tile {self.index}\'s log file not found.')
+            else:
+                self.upstream_queue.put_nowait(format_status(
+                    _('Tile {index}\'s log file not found.').format(index=self.index),
+                    self,
+                ))
+            return
+        self.log['INFO']['protected'] = 'False'
         with open(self.log_path, 'w') as logfile:
             self.log.write(logfile)
         self.tile_manager.protected_queue.put_nowait(self)
+        self.tile_manager.tile_queue.put_nowait(QueuedTile(self))
+        if self.upstream_queue is None:
+            print(f'Tile {self.index} is not protected from automatic deletion anymore.')
+        else:
+            self.upstream_queue.put_nowait(format_status(
+                _('Tile {index} is not protected from automatic deletion anymore.').format(index=self.index),
+                self,
+            ))
 
     def retrieve(
         self,
