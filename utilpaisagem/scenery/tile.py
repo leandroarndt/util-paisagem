@@ -402,8 +402,9 @@ class Tile(object):
                             ))
                         self.log_path.unlink()
                         raise AssertionError
-                if not Path(path / f"{self.index}.{self.log['INFO']['format']}").exists():
-                    p = Path(path / f"{self.index}.{self.log['INFO']['format']}")
+                if compress != 'smart' and \
+                not (path / f"{self.index}.{self.log['INFO']['format']}").exists():
+                    p = path / f"{self.index}.{self.log['INFO']['format']}"
                     if self.upstream_queue is None:
                         print('Previous download was not found where expected ("{p}"). Downloading again.'.format(p=p))
                     else:
@@ -412,6 +413,18 @@ class Tile(object):
                             self    
                         ))
                     raise AssertionError
+                if compress == 'smart' and self.log['INFO']['format'] != '' \
+                and not (
+                    (path / f"{self.index}.png").exists() or \
+                    (path / f"{self.index}.dds").exists()
+                ):
+                    if self.upstream_queue is None:
+                        print('Previous download was not found where expected ("{path}"). Downloading again.'.format(p=p))
+                    else:
+                        self.upstream_queue.put_nowait(format_status(
+                            _('Previous download was not found where expected ("{p}"). Downloading again.').format(p=path),
+                            self    
+                        ))
                 if self.is_old():
                     raise NeedsRenewalError
                 if self.single and self.settings.force_single_tile:
