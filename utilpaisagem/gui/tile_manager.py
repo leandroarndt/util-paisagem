@@ -389,6 +389,7 @@ class TileManager(object):
             if len(item)> 2:
                 if item[2] in (TileColors.protected_good, TileColors.protected_failed, TileColors.protected_failed):
                     self.protected_size += item[1]
+                    self.protected_tiles.add(item[0].index)
 
         if self.settings.auto_clean:
             self.enforce_storage_limits()
@@ -507,6 +508,8 @@ class TileManager(object):
                 dt.hide()
             gt.hide()
         self.disk_usage = 0
+        self.protected_size = 0
+        self.protected_tiles = set()
 
         # Scan orthophotos folder
         if DEBUG:
