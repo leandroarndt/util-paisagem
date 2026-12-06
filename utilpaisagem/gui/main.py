@@ -58,6 +58,9 @@ class MainWindow(object):
     menu:tk.Menu
     file_menu:tk.Menu
     edit_menu:tk.Menu
+    tile_menu:tk.Menu
+    region_menu:tk.Menu
+    route_menu:tk.Menu
     help_menu:tk.Menu
 
     # Map
@@ -154,31 +157,9 @@ class MainWindow(object):
         self.menu = tk.Menu(self.window)
         self.file_menu = tk.Menu(self.menu)
         self.file_menu.add_command(
-            label=_('Load route'),
-            command=self.load_route,
-        )
-        self.file_menu.add_command(
-            label=_('Clear route'),
-            command=self.clear_route,
-        )
-        self.file_menu.add_separator()
-        self.file_menu.add_command(
             label=_('Show orthophotos folder'),
             command=lambda: show_in_file_manager(str(self.settings.orthophotos_folder)),
         )
-        self.file_menu.add_command(
-            label=_('Show tile image'),
-            command=self.show_tile_image,
-        )
-        self.file_menu.add_command(
-            label=_('Delete tile'),
-            command=self.delete_tile,
-        )
-        self.file_menu.add_command(
-            label=_('Delete region'),
-            command=self.delete_region,
-        )
-        self.file_menu.add_separator()
         self.file_menu.add_command(
             label=_('Rescan downloaded tiles'),
             command=self.scan_tiles,
@@ -187,7 +168,6 @@ class MainWindow(object):
             label=_('Enforce disk usage limit'),
             command=lambda: self.tile_manager.enforce_storage_limits(),
         )
-        self.file_menu.add_separator()
         self.file_menu.add_command(
             label=_('Update translations'),
             command=self.update_translations,
@@ -210,6 +190,69 @@ class MainWindow(object):
         self.edit_menu.add_command(
             label=_('Settings'),
             command=lambda: SettingsWindow(self.window, main_window=self),
+        )
+        self.tile_menu = tk.Menu(self.menu)
+        self.tile_menu.add_command(
+            label=_('Download tile'),
+            command=self.download_tile,
+        )
+        self.tile_menu.add_command(
+            label=_('Show tile image'),
+            command=self.show_tile_image,
+        )
+        self.tile_menu.add_command(
+            label=('Protect tile'),
+            command=self.protect_tile,
+        )
+        self.tile_menu.add_command(
+            label=_('Unprotect tile'),
+            command=self.unprotect_tile,
+        )
+        self.tile_menu.add_command(
+            label=_('Delete tile'),
+            command=self.delete_tile,
+        )
+        self.region_menu = tk.Menu(self.menu)
+        self.region_menu.add_command(
+            label=_('Download region'),
+            command=self.download_region,
+        )
+        self.region_menu.add_command(
+            label=_('Protect region'),
+            command=self.protect_region,
+        )
+        self.region_menu.add_command(
+            label=_('Unprotect region'),
+            command=self.unprotect_region,
+        )
+        self.region_menu.add_command(
+            label=_('Delete region'),
+            command=self.delete_region,
+        )
+        self.route_menu = tk.Menu(self.menu)
+        self.route_menu.add_command(
+            label=_('Load route'),
+            command=self.load_route,
+        )
+        self.route_menu.add_command(
+            label=_('Clear route'),
+            command=self.clear_route,
+        )
+        self.route_menu.add_command(
+            label=_('Download route'),
+            command=self.download_route,
+        )
+        self.route_menu.add_command(
+            label=_('Protect route'),
+            command=self.protect_route,
+        )
+        self.route_menu.add_command(
+            label=_('Unprotect route'),
+            command=self.unprotect_route,
+        )
+        self.route_menu.add_command(
+            label=_('Delete route scenery'),
+            command=self.delete_route,
         )
         self.help_menu = tk.Menu(self.menu)
         self.help_menu.add_command(
@@ -239,6 +282,18 @@ class MainWindow(object):
         self.menu.add_cascade(
             label=_('Edit'),
             menu=self.edit_menu,
+        )
+        self.menu.add_cascade(
+            label=_('Tile'),
+            menu=self.tile_menu,
+        )
+        self.menu.add_cascade(
+            label=_('Region'),
+            menu=self.region_menu,
+        )
+        self.menu.add_cascade(
+            label=_('Route'),
+            menu=self.route_menu,
         )
         self.menu.add_cascade(
             label=_('Help'),
@@ -611,6 +666,25 @@ class MainWindow(object):
                 lat=self.lat,
                 lon=self.lon,
             )
+        )
+        if answer:
+            thread = Thread(target=do_delete)
+            thread.start()
+
+    def delete_route(self):
+        def do_delete():
+            wp_list = self.get_route()
+            tiles = set()
+            for wp in wp_list:
+                region = self.download_manager.get_region(lat=wp[0], lon=wp[1], add=False)
+                for tile in region:
+                    tiles.add(tile)
+            for tile in tiles:
+                tile.delete_files()
+
+        answer = tk.messagebox.askyesno(
+            title=_('Delete route?'),
+            message=_('Are you sure you want to delete the scenery from the current route?'),
         )
         if answer:
             thread = Thread(target=do_delete)
@@ -1035,13 +1109,12 @@ class MainWindow(object):
 
     def unprotect_route(self):
         wp_list = self.get_route()
+        tiles = set()
         for wp in wp_list:
-            tile = Tile(
-                lat=wp[0],
-                lon=wp[1],
-                upstream_queue=self.upstream_queue,
-                tile_manager=self.tile_manager
-            )
+            region = self.download_manager.get_region(lat=wp[0], lon=wp[1], add=False)
+            for tile in region:
+                tiles.add(tile)
+        for tile in tiles:
             tile.unprotect()
 
     # Aircraft following
