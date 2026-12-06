@@ -82,4 +82,5 @@ python shortcut.py
 
 echo ""
 echo "Installation succesfull."
-echo "Run Útil paisagem using the application shortcut or typing \"source $(get_script_dir)/utilpaisagem.sh\" on the terminal"
+echo "Download GRAY_HR_SR_W.tif from https://github.com/leandroarndt/util-paisagem/releases/latest and place it at resources/world_data."
+echo "Run Útil paisagem using the application shortcut or typing \"source $(get_script_dir)/utilpaisagem.sh\" on the terminal."
