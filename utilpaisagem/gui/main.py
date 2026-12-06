@@ -125,6 +125,8 @@ class MainWindow(object):
     # Status bar
     status_var:tk.StringVar
     status_bar:ttk.Label
+    disk_usage_var:tk.StringVar
+    disk_usage_label:ttk.Label
 
     def __init__(self, resources_path:Path):
         # Prepare queue for processing status communication

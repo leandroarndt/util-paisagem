@@ -408,6 +408,8 @@ class TileManager(object):
                     self.protected_size -= item.get_size()
                 except:
                     pass
+        
+        self.map_widget.after(200, self.read_protected_queue)
 
     def enforce_storage_limits(self):
         if not self.settings.auto_clean and self.disk_usage < self.settings.max_disk_usage:

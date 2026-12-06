@@ -263,11 +263,15 @@ class UpstreamReader(object):
             self.show_tiles = False
         elif msg:
             self.status_var.set(msg)
-        self.disk_usage_var.set(_('Disk space used: {space} MB.').format(
+        self.disk_usage_var.set(_('Disk space used: {space} MB ({protected} MB protected).').format(
             space=format_decimal(
                 Decimal(self.tile_manager.disk_usage / 1024**2).quantize(Decimal('1.00')),
                 locale=LOCALE
-            )
+            ),
+            protected=format_decimal(
+                Decimal(self.tile_manager.protected_size / 1024**2).quantize(Decimal('1.00')),
+                locale=LOCALE
+            ),
         ))
         if self.tile_manager.disk_usage < self.settings.max_disk_usage * 0.9:
             self.main_window.disk_usage_label.configure(foreground='darkgreen')
