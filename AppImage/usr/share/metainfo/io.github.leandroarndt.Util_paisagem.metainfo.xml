@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.leandroarndt.Util_paisagem</id>
+  <id>io.github.leandroarndt.Util_paisagem_rc</id>
 
   <suggests>org.flightgear.FlightGear</suggests>
   
-  <name>Útil paisagem</name>
+  <name>Útil paisagem Release Candidate</name>
   <summary>Photoscenery tool for FlightGear</summary>
   <summary xml:lang="pt_BR">Cenários fotográficos para o FlightGear</summary>
   
@@ -26,50 +26,37 @@
   </description>
   
   <releases>
-	<release version="0.7.1" date="2026-11-28">
+	
+	<release version="0.8.0rc1" date="2026-12-06">
 		<description>
-			<ul>Configurable connection timeout with FlightGear.</ul>
-			<ul>Next attempt to get aircraft position after a failure is made at the
-			same interval as if it was successfull.</ul>
-			<ul>New translations are downloaded automatically or from the "File" menu
-			(defaults to automatic translations download).</ul>
+			<ul>Optionally protect tiles from automatic deletion.</ul>
+			<ul>Zoom on selected tile is now optional (defaults to zoom).</ul>
+			<ul>Optionally keep centering on aircraft when following it (defaults to
+			keep centering).</ul>
+			<ul>Remember last flight plan directory.</ul>
+			<ul>"Tile", "region" and "route" menus.</ul>
+			<ul>License and contributors list at "help" menu.</ul>
+			<ul>Change default telnet port to 5999 in order to avoid conflicts.</ul>
+			<ul>If single tile download is commanded, but the same tile is already queued
+			(same index and resolution), it is not added again.</ul>
+			<ul>Numerous changes to tile management and download codes.</ul>
 
-
-			<ul xml:lang="pt_BR">Tempo limite de conexão com o FlightGear configurável.</ul>
-			<ul xml:lang="pt_BR">Tentativa seguinte de de obter a posição da aeronave
-			após falha passa a ser feita após o mesmo intervalo que se houvesse sucesso.</ul>
-			<ul xml:lang="pt_BR">Novas traduções são baixadas automaticament ou a partir
-			do menu "Arquivo" (por padrão, são baixadas automaticamente).</ul>
-		</description>
-	</release>
-
-	<release version="0.7.0" date="2026-11-23">
-		<description>
-			<ul>Load FlightGear XML route files.</ul>
-			<ul>Make download of ocean tile's optional (they're not really covered by
-			the image service providers).</ul>
-			<ul>Optionally force download of single tiles despite being oceanic or
-			already downloaded (defaults to force downloads).</ul>
-			<ul>Added scroll bar to waypoints list.</ul>
-			<ul>Translations (currently Portuguese, French and Spanish) also available
-			on Windows systems.</ul>
-			<ul>Solved issue #3 (localization on Windows systems).</ul>
-			<ul>Corrected color of tiles downloaded with error on live map update.</ul>
-
-			<ul xml:lang="pt_BR">Carrega planos de voo do FlightGear no formato XML.</ul>
-			<ul xml:lang="pt_BR">Torna opcional o dwonload de ladrilhos oceânicos
-			(eles não são realmente cobertos pelos serviços de imagem).</ul>
-			<ul xml:lang="pt_BR">Opcionalmente força o download de ladrilhos individuais,
-			mesmo que sejam oceânicos ou já tenham sido baixados (por padrão, força o
-			download).</ul>
-			<ul xml:lang="pt_BR">Barra de rolagem adicionada à lista de pontos de
-			referência.</ul>
-			<ul xml:lang="pt_BR">Traduções (atualmente para português, francês e castelhano)
-			também disponíveis em sistemas Windows.</ul>
-			<ul xml:lang="pt_BR">Resolvida a questão nº 3 (textos locais em sistemas
-			Windows).</ul>
-			<ul xml:lang="pt_BR">Corrigida a cor de ladrilhos baixados com erro ao
-			atualizar o mapa ao vivo.</ul>
+			<ul xml:lang="pt_BR">Opcionalmente proteger ladrilhos contra remoção
+			automática</ul>
+			<ul xml:lang="pt_BR">Aproximar-se do ladrilho selecionado agora é opcional
+			(aproxima-se por padrão).</ul>
+			<ul xml:lang="pt_BR">Opcionalmente manter a aeronave centrada quando está
+			sendo seguida (mantém centrada por padrão).</ul>
+			<ul xml:lang="pt_BR">Memoriza o diretório do plano de voo mais recente.</ul>
+			<ul xml:lang="pt_BR">Menus "ladrilho", "região" e "rota".</ul>
+			<ul xml:lang="pt_BR">Licença e lista de contribuidores adicionadas ao menu
+			de ajuda.</ul>
+			<ul xml:lang="pt_BR">Porta telnet padrão alterada para 5999 para evitar
+			conflitos.</ul>
+			<ul xml:lang="pt_BR">Se o download de um ladrilho único é ordenado, mas ele
+			já está na fila (mesmos índice e resolução), ele não é adicionado novamente.</ul>
+			<ul xml:lang="pt_BR">Diversas alterações ao código de gerenciamento e download
+			de ladrilhos.</ul>
 		</description>
 	</release>
   </releases>
