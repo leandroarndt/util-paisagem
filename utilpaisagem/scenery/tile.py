@@ -436,8 +436,8 @@ class Tile(object):
                         _('Tile {index} has already been downloaded. Skipping.').format(index=self.index),
                         self
                     ))
-                Path(path / f"{self.index}.{self.log['INFO']['format']}").touch(exist_ok=True)
-                Path(path / f"{self.index}.log").touch(exist_ok=True)
+                (path / f"{self.index}.{self.log['INFO']['format']}").touch(exist_ok=True)
+                (path / f"{self.index}.log").touch(exist_ok=True)
                 return # skips processing if everything is fine
             except (AssertionError, ValueError, KeyError, FileNotFoundError) as e:
                 if not isinstance(e, AssertionError):
@@ -538,27 +538,14 @@ class Tile(object):
                         ))
 
                 # Write log
-                self.log['INFO'] = {
-                    'resolution': self.resolution,
-                    'format': filename.suffix[1:],
-                    'success': errors == 0,
-                    'lines': len(divisions),
-                    'columns': len(divisions[0]),
-                    'failures': failures,
-                }
+                self.log['INFO']['resolution'] = str(self.resolution)
+                self.log['INFO']['format'] = str(filename.suffix[1:])
+                self.log['INFO']['success'] = str(errors == 0)
+                self.log['INFO']['lines'] = str(len(divisions))
+                self.log['INFO']['columns'] = str(len(divisions[0]))
+                self.log['INFO']['failures'] = str(failures)
                 with open(self.log_path, 'w') as logfile:
                     self.log.write(logfile)
-                    # if self.is_protected():
-                    #     state = [TileColors.protected_good if errors == 0 else TileColors.protected_failed]
-                    # else:
-                    #     state = [TileColors.good if errors == 0 else TileColors.failed]
-                # self.tile_manager.tile_queue.put_nowait((
-                #     self.index,
-                #     self.coordinates,
-                #     self.get_path() / filename.name,
-                #     state,
-                #     str(self.get_path()).split(os.sep)[-2:],
-                # ))
                 if self.tile_manager is not None:
                     self.tile_manager.tile_queue.put_nowait((QueuedTile(tile=self)))
 
@@ -566,17 +553,6 @@ class Tile(object):
             if QUIT.is_set:
                 return
             try:
-                # if self.is_protected:
-                #     state = TileColors.protected_failed
-                # else:
-                #     state = TileColors.failed
-                # self.tile_manager.tile_queue.put_nowait((
-                #     self.index,
-                #     self.coordinates,
-                #     self.get_path() / filename.name,
-                #     state,
-                #     str(self.get_path()).split(os.sep)[-2:],
-                # ))
                 if self.tile_manager is not None:
                     self.tile_manager.tile_queue.put_nowait((QueuedTile(tile=self)))
             except AttributeError:
@@ -617,17 +593,6 @@ class Tile(object):
                 if (self.get_path() / (self.index + '.png')).exists() or \
                     (self.get_path() / (self.index + '.dds')).exists():
                     try:
-                        # if self.is_protected():
-                        #     state = TileColors.protected_failed
-                        # else:
-                        #     state = TileColors.failed
-                        # self.tile_manager.tile_queue.put_nowait((
-                        #     self.index,
-                        #     self.coordinates,
-                        #     self.get_path() / filename.name,
-                        #     state,
-                        #     str(self.get_path()).split(os.sep)[-2:],
-                        # ))
                         if self.tile_manager is not None:
                             self.tile_manager.tile_queue.put_nowait((QueuedTile(tile=self)))
                     except AttributeError:
