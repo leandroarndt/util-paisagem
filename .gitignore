@@ -221,5 +221,5 @@ __marimo__/
 variables.env
 utilpaisagem.nsi
 scripts/extractmessages
+scripts/create_rc_appimage.sh
 !dist_templates/utilpaisagem.nsi
-!dist_templates/extractmessages
