@@ -23,6 +23,8 @@ fi
 if [ -e "quick-sharun.sh" ]; then
     rm quick-sharun.sh
 fi
+echo "Copying App/Image/Util_paisagem.desktop to Util_paisagem$rc_suffix.desktop"
+cp AppImage/Util_paisagem.desktop AppImage/Util_paisagem$rc_suffix.desktop
 echo "Building Linux distributable..."
 pyinstaller utilpaisagem-appimage.spec
 echo "Downloading latest appimagetool..."
@@ -53,3 +55,5 @@ echo "Deleting building directories..."
 rm -r build/utilpaisagem-appimage
 echo "Deleting Linux distributable..."
 rm -r dist/utilpaisagem-appimage
+echo "Deleting AppImage/Util_paisagem$rc_suffix.desktop..."
+rm AppImage/Util_paisagem$rc_suffix.desktop
