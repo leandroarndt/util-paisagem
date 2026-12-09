@@ -130,9 +130,11 @@ class ManagedTile(object):
                         (self.coordinates.lat_bottom, self.coordinates.lon_left)
                     ],
                     outline_color=self.state,
-                    fill_color=None,
+                    # fill_color=None,
+                    fill_color=self.state if self.settings.fill_tiles else '',
                     border_width=2,
                 )
+                self.polygon.update(stipple='gray12')
             except ValueError:
                 pass # tkintermapview/utility_functions.py", line 12:
                      # ytile = (1.0 - math.log(math.tan(lat_rad) + (1 / math.cos(lat_rad))) / math.pi) / 2.0 * n

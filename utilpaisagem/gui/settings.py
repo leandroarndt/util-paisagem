@@ -47,6 +47,7 @@ class Settings(object):
         detail_tile:Number = 3
         detail_zero:Number = 0
         zoom_selected:bool = True
+        fill_tiles:bool = True
         download_translations:bool = True
     """
     _file:Path
@@ -78,6 +79,7 @@ class Settings(object):
     detail_tile:Number = 3
     detail_zero:Number = 0
     zoom_selected:bool = True
+    fill_tiles:bool = True
     download_translations:bool = True
         
     _key_section = {
@@ -103,6 +105,7 @@ class Settings(object):
         'detail_degree': _Sections.INTERFACE.value,
         'detail_tile': _Sections.INTERFACE.value,
         'zoom_selected': _Sections.INTERFACE.value,
+        'fill_tiles': _Sections.INTERFACE.value,
         'download_translations': _Sections.INTERFACE.value,
     }
 

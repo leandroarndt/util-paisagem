@@ -170,6 +170,8 @@ class SettingsWindow(object):
     ux_frame:ttk.LabelFrame
     zoom_selected_var:tk.BooleanVar
     zoom_selected_input:ttk.Checkbutton
+    fill_tiles_var:tk.BooleanVar
+    fill_tiles_input:ttk.Checkbutton
     translations_var:tk.BooleanVar
     translations_input:ttk.Checkbutton
     buttons_frame:ttk.Frame
@@ -613,6 +615,15 @@ class SettingsWindow(object):
             text=_('Zoom on selected tile.'),
             variable=self.zoom_selected_var,
         )
+        self.fill_tiles_var = tk.BooleanVar(
+            self.ux_frame,
+            value=self.settings.fill_tiles,
+        )
+        self.fill_tiles_input = ttk.Checkbutton(
+            self.ux_frame,
+            text=_('Fill downloaded scenery tiles.'),
+            variable=self.fill_tiles_var,
+        )
         self.translations_var = tk.BooleanVar(
             self.ux_frame,
             value=self.settings.download_translations,
@@ -623,8 +634,9 @@ class SettingsWindow(object):
             variable=self.translations_var,
         )
         self.zoom_selected_input.grid(column=0, row=0, sticky=tk.W)
-        self.translations_input.grid(column=0, row=1, sticky=tk.W)
-        self.detail_frame.grid(column=0, row=1, sticky=tk.W+tk.E)
+        self.fill_tiles_input.grid(column=0, row=1, sticky=tk.W)
+        self.translations_input.grid(column=0, row=2, sticky=tk.W)
+        self.detail_frame.grid(column=0, row=0, sticky=tk.W+tk.E)
         self.ux_frame.grid(column=0, row=1, sticky=tk.W+tk.E)
         # Buttons
         self.buttons_frame = ttk.Frame(self.window, padding=PADDING)
@@ -847,6 +859,7 @@ class SettingsWindow(object):
                 message=_('Invalid value in scenery tile visualization configuration. Please inform an integer value.')
             )
         self.settings.zoom_selected = self.zoom_selected_var.get()
+        self.settings.fill_tiles = self.fill_tiles_var.get()
         self.settings.download_translations = self.translations_var.get()
     
     def apply_and_close(self):
