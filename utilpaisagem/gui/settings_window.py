@@ -859,7 +859,9 @@ class SettingsWindow(object):
                 message=_('Invalid value in scenery tile visualization configuration. Please inform an integer value.')
             )
         self.settings.zoom_selected = self.zoom_selected_var.get()
-        self.settings.fill_tiles = self.fill_tiles_var.get()
+        if self.fill_tiles_var.get() != self.settings.fill_tiles:
+            self.settings.fill_tiles = self.fill_tiles_var.get()
+            self.main_window.tile_manager.tiles_update_fill()
         self.settings.download_translations = self.translations_var.get()
     
     def apply_and_close(self):

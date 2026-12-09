@@ -848,3 +848,7 @@ class TileManager(object):
                 tile.hide()
         
         self.active_tiles = current_active_tiles
+
+    def tiles_update_fill(self):
+        for tile in self.active_tiles:
+            tile.polygon.update(fill_color=tile.state if self.settings.fill_tiles else '')
