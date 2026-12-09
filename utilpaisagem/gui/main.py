@@ -186,6 +186,10 @@ class MainWindow(object):
             label=_('Copy tile index'),
             command=lambda: pyperclip.copy(str(self.index)),
         )
+        self.edit_menu.add_command(
+            label=_('Paste coordinates'),
+            command=self.paste_coordinates,
+        )
         self.edit_menu.add_separator()
         self.edit_menu.add_command(
             label=_('Settings'),
@@ -744,6 +748,27 @@ class MainWindow(object):
             return
         if what == 'index':
             self.select_tile(mark=False, set_index=False, fit_map=self.settings.zoom_selected)
+
+    def paste_coordinates(self):
+        contents:str = pyperclip.paste()
+        try:
+            if contents.count(',') != 1:
+                raise ValueError
+            if contents.startswith('geo:'):
+                contents = contents[4:]
+            if contents.endswith('\n'):
+                contents = contents[:-1]
+            lat, lon = contents.split(',')
+            lat, lon = float(lat), float(lon)
+            self.lat, self.lon = lat, lon
+            self.lat_var.set(str(self.lat))
+            self.lon_var.set(str(self.lon))
+            self.place_marker(self.map_widget.set_marker(self.lat, self.lon, text=contents))
+        except ValueError:
+            self.upstream_queue.put_nowait(format_status(
+                _('Cannot decode clipboard contents as coordinates.'),
+                self,
+            ))
 
     # Map and route operations
 
