@@ -326,7 +326,7 @@ class SettingsWindow(object):
             self.image_service_frame,
             value=self.settings.image_service
         )
-        self.image_service_var.trace('w', self.change_image_service)
+        self.image_service_var.trace_add('w', self.change_image_service)
         self.image_service_label = ttk.Label(
             self.image_service_frame,
             text=_('Image service:')
@@ -661,8 +661,8 @@ class SettingsWindow(object):
         # Place frames
         self.buttons_frame.grid(column=0, row=3, sticky=tk.E)
 
-        self.port_var.trace('w', self.update_options)
-        self.orthophotos_var.trace('w', self.update_options)
+        self.port_var.trace_add('w', self.update_options)
+        self.orthophotos_var.trace_add('w', self.update_options)
         self.update_options()
 
     def update_options(self, *args, **kwargs):
