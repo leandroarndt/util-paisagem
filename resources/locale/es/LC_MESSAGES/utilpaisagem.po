@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Útil paisagem 0.7\n"
 "Report-Msgid-Bugs-To: utilpaisagem.locale@visaocatolica.com.br\n"
-"POT-Creation-Date: 2026-12-09 21:09-0300\n"
+"POT-Creation-Date: 2026-12-10 19:51-0300\n"
 "PO-Revision-Date: 2026-11-23 08:47-0300\n"
 "Last-Translator: Michat <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -821,7 +821,7 @@ msgstr "Indice de teselas:"
 msgid "Github forbade connection (\"{e}\")."
 msgstr ""
 
-#: utilpaisagem/gui/upgrader.py:125 utilpaisagem/gui/upgrader.py:212
+#: utilpaisagem/gui/upgrader.py:125 utilpaisagem/gui/upgrader.py:217
 #, fuzzy, python-brace-format
 msgid "Could not connect to Github (\"{e}\")."
 msgstr "No puede conectar a FlightGear."
@@ -870,48 +870,52 @@ msgstr "No puede recibir la información de coordenadas desde FlightGear"
 msgid "Skipping check for new translations due to user preferences."
 msgstr ""
 
-#: utilpaisagem/gui/upgrader.py:200
+#: utilpaisagem/gui/upgrader.py:198
+msgid "Could not connect to Github at startup. Skipping translations update."
+msgstr ""
+
+#: utilpaisagem/gui/upgrader.py:205
 #, python-brace-format
 msgid "Could not find release for current version ({string_version})."
 msgstr ""
 
-#: utilpaisagem/gui/upgrader.py:207
+#: utilpaisagem/gui/upgrader.py:212
 #, python-brace-format
 msgid "Github forbade getting information for current release (\"{e}\")."
 msgstr ""
 
-#: utilpaisagem/gui/upgrader.py:224
+#: utilpaisagem/gui/upgrader.py:229
 msgid "Most recent translations already installed."
 msgstr ""
 
-#: utilpaisagem/gui/upgrader.py:229
+#: utilpaisagem/gui/upgrader.py:234
 msgid "Downloading most recent translations..."
 msgstr ""
 
-#: utilpaisagem/gui/upgrader.py:243
+#: utilpaisagem/gui/upgrader.py:248
 msgid "Translations updated. Will take effect after Útil paisagem restarts."
 msgstr ""
 
-#: utilpaisagem/gui/upgrader.py:252
+#: utilpaisagem/gui/upgrader.py:257
 msgid "Download hash does not match translations asset hash."
 msgstr ""
 
-#: utilpaisagem/gui/upgrader.py:257
+#: utilpaisagem/gui/upgrader.py:262
 #, fuzzy, python-brace-format
 msgid "Could not download or extract translations (\"{e}\")."
 msgstr "No puede conectar a FlightGear."
 
-#: utilpaisagem/gui/upgrader.py:262
+#: utilpaisagem/gui/upgrader.py:267
 #, python-brace-format
 msgid "Could not download new translations. Request returned code {code}."
 msgstr ""
 
-#: utilpaisagem/gui/upgrader.py:269
+#: utilpaisagem/gui/upgrader.py:274
 #, python-brace-format
 msgid "Github forbade accessing information on release asset (\"{e}\")."
 msgstr ""
 
-#: utilpaisagem/gui/upgrader.py:274
+#: utilpaisagem/gui/upgrader.py:279
 #, python-brace-format
 msgid "Could not retrieve information on release asset (\"{e}\")."
 msgstr ""
@@ -1107,4 +1111,7 @@ msgstr "Error descargando la celda {index}[{line}][{cell}]: {e}."
 #~ "Centrar el mapa sobre la aeronave "
 #~ "y mostrar la correspondiente tesela de"
 #~ " escenario."
+
+#~ msgid "Could not connect to Github at startup. Skipping translations update"
+#~ msgstr ""
 

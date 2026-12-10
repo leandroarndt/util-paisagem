@@ -195,7 +195,7 @@ class Upgrader(object):
         """Downloads and install translations from Github asset."""
         if self.repository is None:
             self.upstream_queue.put_nowait(format_status(
-                _('Could not connect to Github at startup. Skipping translations update'),
+                _('Could not connect to Github at startup. Skipping translations update.'),
                 self,
             ))
         try:
