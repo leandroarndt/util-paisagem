@@ -27,14 +27,16 @@
   
   <releases>
 	
-	<release version="0.8.0rc1" date="2026-12-06">
+	<release version="0.8.0rc2" date="2026-12-06">
 		<description>
 			<ul>Optionally protect tiles from automatic deletion.</ul>
 			<ul>Zoom on selected tile is now optional (defaults to zoom).</ul>
 			<ul>Optionally keep centering on aircraft when following it (defaults to
 			keep centering).</ul>
+			<ul>Downloaded tiles may be filled.</ul>
 			<ul>Remember last flight plan directory.</ul>
 			<ul>"Tile", "region" and "route" menus.</ul>
+			<ul>Paste comma-separated coordinates ("lat,lon" or "geo:lat,lon").</ul>
 			<ul>License and contributors list at "help" menu.</ul>
 			<ul>Change default telnet port to 5999 in order to avoid conflicts.</ul>
 			<ul>If single tile download is commanded, but the same tile is already queued
@@ -47,8 +49,10 @@
 			(aproxima-se por padrão).</ul>
 			<ul xml:lang="pt_BR">Opcionalmente manter a aeronave centrada quando está
 			sendo seguida (mantém centrada por padrão).</ul>
+			<ul xml:lang="pt_BR">Ladrilhos baixados podem ser preenchidos.</ul>
 			<ul xml:lang="pt_BR">Memoriza o diretório do plano de voo mais recente.</ul>
 			<ul xml:lang="pt_BR">Menus "ladrilho", "região" e "rota".</ul>
+			<ul xml:lang="pt_BR">Colar coordenadas separadas por vírgula ("lat,lon" ou "geo:lat,lon").
 			<ul xml:lang="pt_BR">Licença e lista de contribuidores adicionadas ao menu
 			de ajuda.</ul>
 			<ul xml:lang="pt_BR">Porta telnet padrão alterada para 5999 para evitar
