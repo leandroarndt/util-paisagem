@@ -179,12 +179,12 @@ class MainWindow(object):
         )
         self.edit_menu = tk.Menu(self.menu)
         self.edit_menu.add_command(
-            label=_('Copy coordinates'),
-            command=lambda: pyperclip.copy(f'{self.lat}, {self.lon}'),
-        )
-        self.edit_menu.add_command(
             label=_('Copy tile index'),
             command=lambda: pyperclip.copy(str(self.index)),
+        )
+        self.edit_menu.add_command(
+            label=_('Copy coordinates'),
+            command=lambda: pyperclip.copy(f'{self.lat}, {self.lon}'),
         )
         self.edit_menu.add_command(
             label=_('Paste coordinates'),
@@ -205,7 +205,7 @@ class MainWindow(object):
             command=self.show_tile_image,
         )
         self.tile_menu.add_command(
-            label=('Protect tile'),
+            label=_('Protect tile'),
             command=self.protect_tile,
         )
         self.tile_menu.add_command(
