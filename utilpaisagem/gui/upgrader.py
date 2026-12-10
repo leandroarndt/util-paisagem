@@ -173,12 +173,12 @@ class Upgrader(object):
                     webbrowser.open(self.newest.html_url)
         except ForbiddenError as e:
             self.upstream_queue.put_nowait(format_status(
-                _('Github forbade retrieving information on a release ("{e}").').format(e),
+                _('Github forbade retrieving information on a release ("{e}").').format(e=e),
                 self,
             ))
         except Exception as e:
             self.upstream_queue.put_nowait(format_status(
-                _('Could not retrieve release info from Github ("{e}").').format(e),
+                _('Could not retrieve release info from Github ("{e}").').format(e=e),
                 self,
             ))
 
@@ -193,6 +193,11 @@ class Upgrader(object):
 
     def update_translations(self):
         """Downloads and install translations from Github asset."""
+        if self.repository is None:
+            self.upstream_queue.put_nowait(format_status(
+                _('Could not connect to Github at startup. Skipping translations update'),
+                self,
+            ))
         try:
             current = self.repository.release_from_tag(f'v{string_version()}')
         except NotFoundError:
@@ -204,12 +209,12 @@ class Upgrader(object):
             ))
         except ForbiddenError as e:
             self.upstream_queue.put_nowait(format_status(
-                _('Github forbade getting information for current release ("{e}").').format(e),
+                _('Github forbade getting information for current release ("{e}").').format(e=e),
                 self,
             ))
         except Exception as e:
             self.upstream_queue.put_nowait(format_status(
-                _('Could not connect to Github ("{e}").').format(e),
+                _('Could not connect to Github ("{e}").').format(e=e),
                 self,
             ))
         else:
