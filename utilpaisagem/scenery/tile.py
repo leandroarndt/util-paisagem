@@ -220,6 +220,9 @@ class Tile(object):
         """Returns True if tile is set protected (not to be deleted by age or storage limit)."""
         return self.log['INFO']['protected'] == 'True'
     
+    def get_failures(self):
+        return ast.literal_eval(self.log['INFO']['failures'])
+
     def protect(self):
         """Sets tile as protected (not to be deleted by age or storage limit)."""
         if not self.log_path.exists():
@@ -341,7 +344,7 @@ class Tile(object):
             current += 1
             if exception is not None:
                 errors += 1
-                if not done:
+                if (line, cell) not in failures:
                     failures.append((line, cell))
             elif not self.upstream_queue:
                 print('\b'*len(text), end='', flush=True)
