@@ -9,6 +9,7 @@ from babel.numbers import parse_decimal, parse_number
 
 # GUI defaults
 PADDING = 6
+HEADING_FONT = ('Helvetica', 14)
 
 # Text formatting
 LOCALE = locale.getlocale()[0] or 'en_US'

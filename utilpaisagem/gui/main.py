@@ -27,6 +27,7 @@ from utilpaisagem.gui.settings_window import SettingsWindow
 from utilpaisagem.gui.state import State
 from utilpaisagem.gui.tile_manager import TileManager, TileColors
 from utilpaisagem.gui.upgrader import Upgrader
+from utilpaisagem.gui.tile_info import TileInfo
 from utilpaisagem.airports.aptdat import FGAirports
 from utilpaisagem.flightplan import FlightPlan, FlightPlanError
 
@@ -199,6 +200,10 @@ class MainWindow(object):
         self.tile_menu.add_command(
             label=_('Download tile'),
             command=self.download_tile,
+        )
+        self.tile_menu.add_command(
+            label=_('Tile information'),
+            command=lambda: TileInfo(self.window, self.index),
         )
         self.tile_menu.add_command(
             label=_('Show tile image'),

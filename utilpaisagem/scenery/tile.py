@@ -617,9 +617,6 @@ class Tile(object):
 
     def get_size(self) -> int:
         """Returns the size of the image file."""
-        # try:
-        #     self.get_path()
-        # else:
         if self.log['INFO']['format'] == 'dds':
             return os.path.getsize(self.get_path() / f'{self.index}.dds')
         elif self.log['INFO']['format'] == 'png':
@@ -630,6 +627,28 @@ class Tile(object):
         png = self.get_path().glob(f'{self.index}.png', case_sensitive=False)
         for file in png:
             return os.path.getsize(file)
+    
+    def get_image_path(self) -> Path:
+        if self.log['INFO']['format'] == 'dds':
+            return self.get_path() / f'{self.index}.dds'
+        elif self.log['INFO']['format'] == 'png':
+            return self.get_path() / f'{self.index}.png'
+        return FileNotFoundError
+
+    def get_format(self) -> str:
+        if self.files_exist():
+            return self.log['INFO']['format']
+        return ''
+
+    def get_lines(self) -> int:
+        if self.files_exist():
+            return int(self.log['INFO']['lines'])
+        return 0
+
+    def get_columns(self) -> int:
+        if self.files_exist():
+            return int(self.log['INFO']['columns'])
+        return 0
 
     def delete_files(self, auto_clean=False):
         size = 0
