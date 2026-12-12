@@ -647,6 +647,16 @@ class Tile(object):
             return self.log['INFO']['format']
         return ''
 
+    def get_image_size(self) -> int:
+        if self.has_log():
+            return (
+                2**int(self.log['INFO']['resolution']), 
+                2**int(self.log['INFO']['resolution']) * \
+                    __class__.tile_width(self.coordinates.lat_median) * 8,
+                    # tile_width returns degrees (1/8 for square tiles)
+            )
+        return (0, 0)
+
     def get_lines(self) -> int:
         if self.files_exist():
             return int(self.log['INFO']['lines'])

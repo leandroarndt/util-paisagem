@@ -34,9 +34,6 @@ class TileInfo(object):
     close_button:ttk.Button
 
     def __init__(self, master, index, *args, **kwargs):
-        size_limit = Image.MAX_IMAGE_PIXELS
-        Image.MAX_IMAGE_PIXELS = 2**14 * 2**14 * 2
-
         self.tile = Tile(index)
         self.window = tk.Toplevel(master, padx=PADDING, pady=PADDING, *args, **kwargs)
         self.window.title(_('Information for tile {tile}').format(tile=index))
@@ -146,6 +143,10 @@ class TileInfo(object):
             self.protected_label.grid(column=0, row=8, sticky=tk.E)
             self.protected_info.grid(column=1, row=8, sticky=tk.W)
             try:
+                size_limit = Image.MAX_IMAGE_PIXELS
+                # Image.MAX_IMAGE_PIXELS = 2**14 * 2**14 * 2
+                expected_size = self.tile.get_image_size()
+                Image.MAX_IMAGE_PIXELS = expected_size[0] * expected_size[1]
                 self.image = Image.open(self.tile.get_image_path())
                 self.image.thumbnail((512,512))
                 self.image_label = ttk.Label(
@@ -156,12 +157,21 @@ class TileInfo(object):
                 self.miniature_container = tk.Label(self.window, image=self.miniature)
                 self.image_label.grid(column=0, row=9, sticky=tk.E)
                 self.miniature_container .grid(column=0, row=10, columnspan=2, sticky=tk.W+tk.E)
+                Image.MAX_IMAGE_PIXELS = size_limit
             except FileNotFoundError:
                 self.image_label = ttk.Label(
                     self.window,
                     text=_('Could not open image file!'),
                 )
                 self.image_label.grid(column=0, row=11, columnspan=2, sticky=tk.W)
+            except Image.DecompressionBombError:
+                self.image_label = ttk.Label(
+                    self.window,
+                    text=_('Cannot display image: size exceeds limit ({limit} pixels).').format(
+                        limit=Image.MAX_IMAGE_PIXELS,
+                    ),
+                )
+                self.image_label.grid(column=0, row=11, columnspan=2, sticky=tk.W+tk.E)
         else:
             self.no_files_label = ttk.Label(
                 self.window,
@@ -176,7 +186,5 @@ class TileInfo(object):
             command=self.window.destroy,
         )
         self.close_button.grid(column=0, row=99, columnspan=2, sticky=tk.W+tk.E)
-
-        Image.MAX_IMAGE_PIXELS = size_limit
 
         self.window.deiconify()
