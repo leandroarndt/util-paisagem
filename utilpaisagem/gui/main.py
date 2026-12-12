@@ -203,7 +203,7 @@ class MainWindow(object):
         )
         self.tile_menu.add_command(
             label=_('Tile information'),
-            command=lambda: TileInfo(self.window, self.index),
+            command=self.show_tile_info,
         )
         self.tile_menu.add_command(
             label=_('Show tile image'),
@@ -642,6 +642,10 @@ class MainWindow(object):
         upgrade_thread.start()
 
     # Menu commands
+
+    def show_tile_info(self):
+        thread = Thread(target=TileInfo, args=(self.window, self.index))
+        thread.start()
 
     def show_tile_image(self):
         dds = Tile(self.index).get_path() / f'{self.index}.dds'
