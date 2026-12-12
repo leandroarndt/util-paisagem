@@ -647,12 +647,12 @@ class Tile(object):
             return self.log['INFO']['format']
         return ''
 
-    def get_image_size(self) -> int:
+    def get_image_size(self) -> tuple[int,int]:
         if self.has_log():
             return (
-                2**int(self.log['INFO']['resolution']), 
-                2**int(self.log['INFO']['resolution']) * \
-                    __class__.tile_width(self.coordinates.lat_median) * 8,
+                int(2**int(self.log['INFO']['resolution'])), 
+                int(2**int(self.log['INFO']['resolution']) * \
+                    __class__.tile_width(self.coordinates.lat_median) * 8),
                     # tile_width returns degrees (1/8 for square tiles)
             )
         return (0, 0)
