@@ -7,7 +7,6 @@ from utilpaisagem.gui.common import PADDING, HEADING_FONT, LOCALE
 from utilpaisagem.scenery.tile import Tile
 
 class TileInfo(object):
-    NA = _('Not available')
     tile:Tile
 
     # GUI
@@ -85,7 +84,8 @@ class TileInfo(object):
             )
             self.dimensions_info = ttk.Label(
                 self.window,
-                text=f'{self.expected_dimensions[0]}x{self.expected_dimensions[1]}',
+                text=f'{format_number(self.expected_dimensions[0], locale=LOCALE)} x \
+{format_number(self.expected_dimensions[1], locale=LOCALE)}',
             )
             self.size_label = ttk.Label(
                 self.window,
