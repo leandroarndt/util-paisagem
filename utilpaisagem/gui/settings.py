@@ -42,7 +42,7 @@ class Settings(object):
         renewal_age:int = 365
         deletion_age:int = 90
         max_disk_usage:int = 5 GB
-        auto_clean:bool = True
+        auto_clean:bool = False
         detail_degree:Number = 30
         detail_tile:Number = 3
         detail_zero:Number = 0
@@ -74,7 +74,7 @@ class Settings(object):
     renewal_age:int = 365
     deletion_age:int = 90
     max_disk_usage:int = 5 * 1024 ** 3 # 5 GB
-    auto_clean:bool = True
+    auto_clean:bool = False
     detail_degree:Number = 30
     detail_tile:Number = 3
     detail_zero:Number = 0
