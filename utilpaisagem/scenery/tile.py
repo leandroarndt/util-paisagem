@@ -604,29 +604,36 @@ class Tile(object):
 
     def files_exist(self) -> bool:
         """Returns true if any of .DDS, .PNG or .LOG files exist."""
+        result = False
         dds = self.get_path().glob(f'{self.index}.dds', case_sensitive=False)
         for file in dds:
-            return True
+            result = True
+        if result:
+            return result
         png = self.get_path().glob(f'{self.index}.png', case_sensitive=False)
         for file in png:
-            return True
+            result = True
+        if result:
+            return result
         log = self.get_path().glob(f'{self.index}.log', case_sensitive=False)
         for file in log:
-            return True
-        return False
+            result = True
+        return result
 
     def get_size(self) -> int:
         """Returns the size of the image file."""
-        if self.log['INFO']['format'] == 'dds':
-            return os.path.getsize(self.get_path() / f'{self.index}.dds')
-        elif self.log['INFO']['format'] == 'png':
-            return os.path.getsize(self.get_path() / f'{self.index}.png')
+        result = 0
+        # if self.log['INFO']['format'] == 'dds':
+        #     return os.path.getsize(self.get_path() / f'{self.index}.dds')
+        # elif self.log['INFO']['format'] == 'png':
+        #     return os.path.getsize(self.get_path() / f'{self.index}.png')
         dds = self.get_path().glob(f'{self.index}.dds', case_sensitive=False)
         for file in dds:
-            return os.path.getsize(file)
+            result += os.path.getsize(file)
         png = self.get_path().glob(f'{self.index}.png', case_sensitive=False)
         for file in png:
-            return os.path.getsize(file)
+            result += os.path.getsize(file)
+        return result
     
     def get_image_path(self) -> Path:
         if self.log['INFO']['format'] == 'dds':
