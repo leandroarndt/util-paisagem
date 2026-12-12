@@ -21,7 +21,8 @@ class TileInfo(object):
     resolution_info:ttk.Label
     format_label:ttk.Label
     format_info:ttk.Label
-
+    size_label:ttk.Label
+    size_info:ttk.Label
     failures_label:ttk.Label
     failures_info:ttk.Label
     protected_label:ttk.Label
@@ -38,12 +39,14 @@ class TileInfo(object):
 
         self.tile = Tile(index)
         self.window = tk.Toplevel(master, padx=PADDING, pady=PADDING, *args, **kwargs)
+        self.window.title(_('Information for tile {tile}').format(tile=index))
         self.header_label = ttk.Label(
             self.window,
             text=_('Information for tile {tile}').format(tile=index),
             font=HEADING_FONT,
             anchor=tk.CENTER,
         )
+        self.window.withdraw()
         self.coordinates_label = ttk.Label(
             self.window,
             text=_('(Latitude {lat}, longitude {lon})').format(
@@ -73,6 +76,23 @@ class TileInfo(object):
                 self.window,
                 text=self.tile.get_format().upper(),
             )
+            self.size_label = ttk.Label(
+                self.window,
+                text=_('Image file size:'),
+            )
+            display_size = self.tile.get_size() / 1024
+            if display_size >= 1024:
+                display_size = '{size} Mb.'.format(
+                    size=format_decimal(display_size / 1024),
+                )
+            else:
+                display_size = '{size} Kb.'.format(
+                    size=format_decimal(display_size),
+                )
+            self.size_info = ttk.Label(
+                self.window,
+                text=display_size,
+            )
             self.status_label = ttk.Label(
                 self.window,
                 text=_('Download status:'),
@@ -83,8 +103,10 @@ class TileInfo(object):
             )
             self.format_label.grid(column=0, row=3, sticky=tk.E)
             self.format_info.grid(column=1, row=3, sticky=tk.W)
-            self.status_label.grid(column=0, row=4, sticky=tk.E)
-            self.status_info.grid(column=1, row=4, sticky=tk.W)
+            self.size_label.grid(column=0, row=4, sticky=tk.E)
+            self.size_info.grid(column=1, row=4, sticky=tk.W)
+            self.status_label.grid(column=0, row=5, sticky=tk.E)
+            self.status_info.grid(column=1, row=5, sticky=tk.W)
             if self.tile.is_failed():
                 self.divisions_label = ttk.Label(
                     self.window,
@@ -109,10 +131,10 @@ class TileInfo(object):
                     self.window,
                     text=failures_text
                 )
-                self.divisions_label.grid(column=0, row=5, sticky=tk.E)
-                self.division_info.grid(column=1, row=5, sticky=tk.W)
-                self.failures_label.grid(column=0, row=6, sticky=tk.E)
-                self.failures_info.grid(column=1, row=6, sticky=tk.W)
+                self.divisions_label.grid(column=0, row=6, sticky=tk.E)
+                self.division_info.grid(column=1, row=6, sticky=tk.W)
+                self.failures_label.grid(column=0, row=7, sticky=tk.E)
+                self.failures_info.grid(column=1, row=7, sticky=tk.W)
             self.protected_label = ttk.Label(
                 self.window,
                 text=_('Protected tile:'),
@@ -121,8 +143,8 @@ class TileInfo(object):
                 self.window,
                 text=_('yes.') if self.tile.is_protected() else _('no.'),
             )
-            self.protected_label.grid(column=0, row=7, sticky=tk.E)
-            self.protected_info.grid(column=1, row=7, sticky=tk.W)
+            self.protected_label.grid(column=0, row=8, sticky=tk.E)
+            self.protected_info.grid(column=1, row=8, sticky=tk.W)
             try:
                 self.image = Image.open(self.tile.get_image_path())
                 self.image.thumbnail((512,512))
@@ -132,14 +154,14 @@ class TileInfo(object):
                 )
                 self.miniature = ImageTk.PhotoImage(self.image)
                 self.miniature_container = tk.Label(self.window, image=self.miniature)
-                self.image_label.grid(column=0, row=8, sticky=tk.E)
-                self.miniature_container .grid(column=0, row=9, columnspan=2, sticky=tk.W+tk.E)
+                self.image_label.grid(column=0, row=9, sticky=tk.E)
+                self.miniature_container .grid(column=0, row=10, columnspan=2, sticky=tk.W+tk.E)
             except FileNotFoundError:
                 self.image_label = ttk.Label(
                     self.window,
                     text=_('Could not open image file!'),
                 )
-                self.image_label.grid(column=0, row=10, columnspan=2, sticky=tk.W)
+                self.image_label.grid(column=0, row=11, columnspan=2, sticky=tk.W)
         else:
             self.no_files_label = ttk.Label(
                 self.window,
@@ -156,3 +178,5 @@ class TileInfo(object):
         self.close_button.grid(column=0, row=99, columnspan=2, sticky=tk.W+tk.E)
 
         Image.MAX_IMAGE_PIXELS = size_limit
+
+        self.window.deiconify()
