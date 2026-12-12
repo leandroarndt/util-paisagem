@@ -25,6 +25,24 @@ if 'DEBUG' in os.environ:
 else:
     DEBUG = False
 
+def validate_dir_name(entry:Path) -> bool:
+    if entry.is_dir():
+        if len(entry.name) != 7:
+            return False
+        if entry.name[0] != 'w' and entry.name[0] != 'e':
+            return False
+        if entry.name[4] != 'n' and entry.name[4] != 's':
+            return False
+        if entry.name[1:3].isdigit() and entry.name[5:6]:
+            return True
+    return False
+
+def validate_file_name(entry:Path) -> bool:
+    if entry.is_file():
+        if entry.stem.isdigit() and entry.suffix.lower() in ('.dds', '.png'):
+            return True
+    return False
+
 def dir_has_contents(dir:Path):
     for item in os.scandir(dir):
         return True
@@ -204,7 +222,7 @@ class DegreeTile(ManagedTile):
 
     def find_tiles(self):
         for item in self.path.iterdir():
-            if item.stem.isdigit() and (item.suffix.lower() == '.png' or item.suffix.lower() == '.dds'):
+            if validate_file_name(item):
                 state = TileColors.failed
                 if (item.parent / (item.stem + '.log')).exists():
                     tile = Tile(int(item.stem))
@@ -300,7 +318,7 @@ class GreatTile(ManagedTile):
     def find_degree_tiles(self):
         self.tiles = {}
         for item in self.path.iterdir():
-            if item.is_dir():
+            if item.is_dir() and validate_dir_name(item):
                 if dir_has_contents(item):
                     lat_bottom = -int(item.name[5:]) if item.name[4] == 's' else int(item.name[5:])
                     lon_left = -int(item.name[1:4]) if item.name[0] == 'w' else int(item.name[1:4])
@@ -519,10 +537,10 @@ class TileManager(object):
             print(f'Starting benchmark at {start}...', flush=True)
         self.great_tiles = {}
         for item in Path(self.settings.orthophotos_folder).iterdir():
-            if item.is_dir():
+            if validate_dir_name(item):
                 if dir_has_contents(item):
                     for subitem in item.iterdir():
-                        if not dir_has_contents(subitem):
+                        if validate_dir_name(subitem) and not dir_has_contents(subitem):
                             os.rmdir(subitem)
                     if dir_has_contents(item):
                         lat_bottom = -int(item.name[5:]) if item.name[4] == 's' else int(item.name[5:])
