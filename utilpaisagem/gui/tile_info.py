@@ -133,9 +133,9 @@ class TileInfo(object):
                     )
                 )
                 failures = self.tile.get_failures()
-                failures_text = str(failures[0])
+                failures_text = str(f'({failures[0][0]+1},{failures[0][1]+1})')
                 for f in failures[1:]:
-                    failures_text = ', '.join((failures_text, str(f)))
+                    failures_text = ', '.join((failures_text, f'({f[0]+1},{f[1]+1})'))
                 self.failures_label = ttk.Label(
                     self.window,
                     text=_('Download failures:'),
@@ -168,7 +168,6 @@ class TileInfo(object):
             self.no_files_label.grid(column=0, row=98, columnspan=2, sticky=tk.W+tk.E)
         self.buttons_frame = ttk.Frame(
             self.window,
-            padding=PADDING,
         )
         self.show_image_button = ttk.Button(
             self.buttons_frame,
@@ -181,7 +180,7 @@ class TileInfo(object):
             text=_('Close'),
             command=self.window.destroy,
         )
-        self.buttons_frame.grid(column=0, row=99, columnspan=2)#, sticky=tk.W+tk.E)
+        self.buttons_frame.grid(column=0, row=99, columnspan=2, pady=PADDING)
         self.show_image_button.grid(column=0, row=0, sticky=tk.W+tk.E)
         self.close_button.grid(column=1, row=0, sticky=tk.W+tk.E)
 
@@ -201,7 +200,6 @@ class TileInfo(object):
                     text=_('Tile image:'),
                 )
                 self.miniature_container = tk.Label(self.window, image=self.miniature)
-                # self.image_label.config(text=_('Tile image:'))
                 self.image_label.grid(column=0, row=10, columnspan=2)
                 self.miniature_container.grid(column=0, row=11, columnspan=2, sticky=tk.W+tk.E)
                 self.show_image_button.config(text=_('Image loaded.'))
