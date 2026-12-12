@@ -93,11 +93,11 @@ class TileInfo(object):
             )
             display_size = self.tile.get_size() / 1024
             if display_size >= 1024:
-                display_size = '{size} Mb.'.format(
+                display_size = '{size} MB.'.format(
                     size=format_decimal(display_size / 1024),
                 )
             else:
-                display_size = '{size} Kb.'.format(
+                display_size = '{size} KB.'.format(
                     size=format_decimal(display_size),
                 )
             self.size_info = ttk.Label(
