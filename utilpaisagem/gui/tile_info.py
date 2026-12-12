@@ -1,7 +1,8 @@
 import tkinter as tk
 from tkinter import ttk
+from threading import Thread
 from PIL import Image, ImageTk
-from babel.numbers import format_decimal
+from babel.numbers import format_decimal, format_number
 from utilpaisagem.gui.common import PADDING, HEADING_FONT, LOCALE
 from utilpaisagem.scenery.tile import Tile
 
@@ -21,6 +22,9 @@ class TileInfo(object):
     resolution_info:ttk.Label
     format_label:ttk.Label
     format_info:ttk.Label
+    expected_dimensions:tuple[int,int]
+    dimensions_label:ttk.Label
+    dimensions_info:ttk.Label
     size_label:ttk.Label
     size_info:ttk.Label
     failures_label:ttk.Label
@@ -31,6 +35,8 @@ class TileInfo(object):
     image_label:ttk.Label
     miniature:ImageTk.PhotoImage
     miniature_container:tk.Label
+    buttons_frame:ttk.Frame
+    show_image_button:ttk.Button
     close_button:ttk.Button
 
     def __init__(self, master, index, *args, **kwargs):
@@ -43,7 +49,6 @@ class TileInfo(object):
             font=HEADING_FONT,
             anchor=tk.CENTER,
         )
-        self.window.withdraw()
         self.coordinates_label = ttk.Label(
             self.window,
             text=_('(Latitude {lat}, longitude {lon})').format(
@@ -73,6 +78,15 @@ class TileInfo(object):
                 self.window,
                 text=self.tile.get_format().upper(),
             )
+            self.expected_dimensions = self.tile.get_image_size()
+            self.dimensions_label = ttk.Label(
+                self.window,
+                text=_('Calculated dimensions:'),
+            )
+            self.dimensions_info = ttk.Label(
+                self.window,
+                text=f'{self.expected_dimensions[0]}x{self.expected_dimensions[1]}',
+            )
             self.size_label = ttk.Label(
                 self.window,
                 text=_('Image file size:'),
@@ -100,10 +114,12 @@ class TileInfo(object):
             )
             self.format_label.grid(column=0, row=3, sticky=tk.E)
             self.format_info.grid(column=1, row=3, sticky=tk.W)
-            self.size_label.grid(column=0, row=4, sticky=tk.E)
-            self.size_info.grid(column=1, row=4, sticky=tk.W)
-            self.status_label.grid(column=0, row=5, sticky=tk.E)
-            self.status_info.grid(column=1, row=5, sticky=tk.W)
+            self.dimensions_label.grid(column=0, row=4, sticky=tk.E)
+            self.dimensions_info.grid(column=1, row=4, sticky=tk.W)
+            self.size_label.grid(column=0, row=5, sticky=tk.E)
+            self.size_info.grid(column=1, row=5, sticky=tk.W)
+            self.status_label.grid(column=0, row=6, sticky=tk.E)
+            self.status_info.grid(column=1, row=6, sticky=tk.W)
             if self.tile.is_failed():
                 self.divisions_label = ttk.Label(
                     self.window,
@@ -128,10 +144,10 @@ class TileInfo(object):
                     self.window,
                     text=failures_text
                 )
-                self.divisions_label.grid(column=0, row=6, sticky=tk.E)
-                self.division_info.grid(column=1, row=6, sticky=tk.W)
-                self.failures_label.grid(column=0, row=7, sticky=tk.E)
-                self.failures_info.grid(column=1, row=7, sticky=tk.W)
+                self.divisions_label.grid(column=0, row=7, sticky=tk.E)
+                self.division_info.grid(column=1, row=7, sticky=tk.W)
+                self.failures_label.grid(column=0, row=8, sticky=tk.E)
+                self.failures_info.grid(column=1, row=8, sticky=tk.W)
             self.protected_label = ttk.Label(
                 self.window,
                 text=_('Protected tile:'),
@@ -140,38 +156,8 @@ class TileInfo(object):
                 self.window,
                 text=_('yes.') if self.tile.is_protected() else _('no.'),
             )
-            self.protected_label.grid(column=0, row=8, sticky=tk.E)
-            self.protected_info.grid(column=1, row=8, sticky=tk.W)
-            try:
-                size_limit = Image.MAX_IMAGE_PIXELS
-                # Image.MAX_IMAGE_PIXELS = 2**14 * 2**14 * 2
-                expected_size = self.tile.get_image_size()
-                Image.MAX_IMAGE_PIXELS = expected_size[0] * expected_size[1]
-                self.image = Image.open(self.tile.get_image_path())
-                self.image.thumbnail((512,512))
-                self.image_label = ttk.Label(
-                    self.window,
-                    text=_('Stored image:'),
-                )
-                self.miniature = ImageTk.PhotoImage(self.image)
-                self.miniature_container = tk.Label(self.window, image=self.miniature)
-                self.image_label.grid(column=0, row=9, sticky=tk.E)
-                self.miniature_container .grid(column=0, row=10, columnspan=2, sticky=tk.W+tk.E)
-                Image.MAX_IMAGE_PIXELS = size_limit
-            except FileNotFoundError:
-                self.image_label = ttk.Label(
-                    self.window,
-                    text=_('Could not open image file!'),
-                )
-                self.image_label.grid(column=0, row=11, columnspan=2, sticky=tk.W)
-            except Image.DecompressionBombError:
-                self.image_label = ttk.Label(
-                    self.window,
-                    text=_('Cannot display image: size exceeds limit ({limit} pixels).').format(
-                        limit=Image.MAX_IMAGE_PIXELS,
-                    ),
-                )
-                self.image_label.grid(column=0, row=11, columnspan=2, sticky=tk.W+tk.E)
+            self.protected_label.grid(column=0, row=9, sticky=tk.E)
+            self.protected_info.grid(column=1, row=9, sticky=tk.W)
         else:
             self.no_files_label = ttk.Label(
                 self.window,
@@ -180,11 +166,63 @@ class TileInfo(object):
                 ),
             )
             self.no_files_label.grid(column=0, row=98, columnspan=2, sticky=tk.W+tk.E)
-        self.close_button = ttk.Button(
+        self.buttons_frame = ttk.Frame(
             self.window,
+            padding=PADDING,
+        )
+        self.show_image_button = ttk.Button(
+            self.buttons_frame,
+            text=_('Show tile image'),
+            command=self.show_image,
+            state=tk.DISABLED if hasattr(self, 'no_files_label') else tk.NORMAL,
+        )
+        self.close_button = ttk.Button(
+            self.buttons_frame,
             text=_('Close'),
             command=self.window.destroy,
         )
-        self.close_button.grid(column=0, row=99, columnspan=2, sticky=tk.W+tk.E)
+        self.buttons_frame.grid(column=0, row=99, columnspan=2)#, sticky=tk.W+tk.E)
+        self.show_image_button.grid(column=0, row=0, sticky=tk.W+tk.E)
+        self.close_button.grid(column=1, row=0, sticky=tk.W+tk.E)
 
-        self.window.deiconify()
+    def show_image(self):
+        def show():
+            try:
+                self.show_image_button.config(text=_('Loading image...'))
+                self.show_image_button.config(state=tk.DISABLED)
+                size_limit = Image.MAX_IMAGE_PIXELS
+                Image.MAX_IMAGE_PIXELS = self.expected_dimensions[0] * self.expected_dimensions[1]
+                self.image = Image.open(self.tile.get_image_path())
+                Image.MAX_IMAGE_PIXELS = size_limit
+                self.image.thumbnail((512,512))
+                self.miniature = ImageTk.PhotoImage(self.image)
+                self.image_label = ttk.Label(
+                    self.window,
+                    text=_('Tile image:'),
+                )
+                self.miniature_container = tk.Label(self.window, image=self.miniature)
+                # self.image_label.config(text=_('Tile image:'))
+                self.image_label.grid(column=0, row=10, columnspan=2)
+                self.miniature_container.grid(column=0, row=11, columnspan=2, sticky=tk.W+tk.E)
+                self.show_image_button.config(text=_('Image loaded.'))
+            except FileNotFoundError:
+                tk.messagebox.showerror(
+                    _('Cannot display image'),
+                    _('Cannot display image for tile {tile}: file not found.').format(
+                        tile=self.tile.index,
+                    ),
+                )
+                self.show_image_button.config(text=_('Cannot load image.'))
+            except Image.DecompressionBombError:
+                tk.messagebox.showerror(
+                    _('Cannot display image'),
+                    _('Cannot display image for tile {tile}: size exceeds limit ({limit} pixels).').format(
+                        tile=self.tile.index,
+                        limit=format_number(Image.MAX_IMAGE_PIXELS, locale=LOCALE),
+                    ),
+                )
+                self.show_image_button.config(text=_('Cannot load image.'))
+
+        if hasattr(self, 'expected_dimensions'):
+            thread = Thread(target=show)
+            thread.start()
