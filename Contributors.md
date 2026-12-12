@@ -15,6 +15,7 @@ Below is a list sorted by contribution category:
 
 ## Bug reporting
 
+- Emmanuel
 - lomar
 - Miguel
 - Patricio

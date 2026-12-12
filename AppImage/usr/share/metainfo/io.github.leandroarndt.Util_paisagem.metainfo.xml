@@ -27,7 +27,7 @@
   
   <releases>
 	
-	<release version="0.8.0rc2" date="2026-12-06">
+	<release version="0.8.0rc3" date="2026-12-06">
 		<description>
 			<ul>Optionally protect tiles from automatic deletion.</ul>
 			<ul>Zoom on selected tile is now optional (defaults to zoom).</ul>
@@ -36,11 +36,14 @@
 			<ul>Downloaded tiles may be filled.</ul>
 			<ul>Remember last flight plan directory.</ul>
 			<ul>"Tile", "region" and "route" menus.</ul>
+			<ul>Tile information window.</ul>
 			<ul>Paste comma-separated coordinates ("lat,lon" or "geo:lat,lon").</ul>
 			<ul>License and contributors list at "help" menu.</ul>
 			<ul>Change default telnet port to 5999 in order to avoid conflicts.</ul>
 			<ul>If single tile download is commanded, but the same tile is already queued
 			(same index and resolution), it is not added again.</ul>
+			<ul>New file and directory verifications should avoid conflicts on previously
+			populatwed Orthophotos folders.</ul>
 			<ul>Numerous changes to tile management and download codes.</ul>
 
 			<ul xml:lang="pt_BR">Opcionalmente proteger ladrilhos contra remoção
@@ -52,6 +55,7 @@
 			<ul xml:lang="pt_BR">Ladrilhos baixados podem ser preenchidos.</ul>
 			<ul xml:lang="pt_BR">Memoriza o diretório do plano de voo mais recente.</ul>
 			<ul xml:lang="pt_BR">Menus "ladrilho", "região" e "rota".</ul>
+			<ul xml:lang="pt_BR">Janela de informações de ladrilho.</ul>
 			<ul xml:lang="pt_BR">Colar coordenadas separadas por vírgula ("lat,lon" ou "geo:lat,lon").
 			<ul xml:lang="pt_BR">Licença e lista de contribuidores adicionadas ao menu
 			de ajuda.</ul>
@@ -59,6 +63,8 @@
 			conflitos.</ul>
 			<ul xml:lang="pt_BR">Se o download de um ladrilho único é ordenado, mas ele
 			já está na fila (mesmos índice e resolução), ele não é adicionado novamente.</ul>
+			<ul xml:lang="pt_BR">Novas verificações de diretório e arquivo devem prevenir
+			conflitos em pastas "Orthophotos" com conteúdo previamente existente.</ul>
 			<ul xml:lang="pt_BR">Diversas alterações ao código de gerenciamento e download
 			de ladrilhos.</ul>
 		</description>
