@@ -69,8 +69,11 @@ class MapWidget(TkinterMapView):
         return polygon
 
     def draw_initial_array(self, *args, **kwargs):
-        super().draw_initial_array(*args, **kwargs)
-        self.updated = True
+        try:
+            super().draw_initial_array(*args, **kwargs)
+            self.updated = True
+        except IndexError: # Sometimes TkIntermapView throws IndexError
+            pass
 
     def get_canvas_coords(self):
         """Returns a Coordinates object covering the entirety of the map widget area."""
