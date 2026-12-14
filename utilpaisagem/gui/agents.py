@@ -1,4 +1,3 @@
-from typing import TYPE_CHECKING
 from pathlib import Path
 from threading import Thread
 from queue import Queue, ShutDown, Empty
@@ -12,14 +11,11 @@ from utilpaisagem.scenery.download_manager import DownloadManager
 from utilpaisagem.scenery.tile import Tile
 from utilpaisagem.scenery.image_service import ImageService, IMAGE_SERVICES
 from utilpaisagem.scenery.common import DOWNLOAD_RES
-from utilpaisagem.gui.common import format_status, Settings, LOCALE
+from utilpaisagem.gui.common import format_status, LOCALE
+from utilpaisagem.gui.settings import Settings
+from utilpaisagem.gui.state import State
 from utilpaisagem.gui.tile_manager import TileManager
-
-if TYPE_CHECKING:
-    from utilpaisagem.gui.main import MainWindow
-else:
-    class MainWindow(object):
-        pass
+lazy from utilpaisagem.gui.main import MainWindow
 
 class Downloader(object):
     """
@@ -29,6 +25,7 @@ class Downloader(object):
     settings:Settings
     upstream_queue:Queue
     download_manager:DownloadManager
+    tile_manager:TileManager
     interval:int
     idle_interval:int
     download_queue:Queue
@@ -41,16 +38,16 @@ class Downloader(object):
         self,
         root:tk.Tk,
         upstream_queue:Queue,
-        tile_manager_queue:Queue,
         download_manager:DownloadManager,
+        tile_manager:TileManager,
         interval:int=100,
         idle_interval:int=1000,
         max_downloads:int=4,
     ):
         self.root = root
         self.upstream_queue = upstream_queue
-        self.tile_manager_queue = tile_manager_queue
         self.download_manager = download_manager
+        self.tile_manager = tile_manager
         self.settings = Settings()
         self.interval = interval
         self.idle_interval = idle_interval
@@ -63,12 +60,10 @@ class Downloader(object):
     def _download_thread(self):
         tile:Tile = self.download_queue.get()
         tile.retrieve(
-            path=Path(self.settings.orthophotos_folder),
             image_service=IMAGE_SERVICES[self.settings.image_service],
             upstream_queue=self.upstream_queue,
             download_res=self.settings.download_res,
             compress=self.settings.image_format,
-            tile_manager_queue=self.tile_manager_queue
         )
         self.wait_queue.put_nowait(tile.index)
 
@@ -95,7 +90,8 @@ class Downloader(object):
             index,
             resolution=resolution,
             upstream_queue=self.upstream_queue,
-            single=single
+            single=single,
+            tile_manager=self.tile_manager,
         )
         if tile in self.download_queue.queue:
             self.upstream_queue.put_nowait(format_status(
@@ -125,6 +121,7 @@ class Follower(object):
     """Class used to follow a Flightgear aircraft in a separate thread."""
     root:tk.Tk
     settings:Settings
+    state:State
     connection:TelnetConnection
     upstream_queue:Queue
     downstream_queue:Queue
@@ -143,6 +140,7 @@ class Follower(object):
     ):
         self.main_window = main_window
         self.settings = Settings()
+        self.state = State()
         self.upstream_queue = upstream_queue
         self.downstream_queue = downstream_queue
         self.download_manager = download_manager
@@ -184,6 +182,8 @@ class Follower(object):
                 self.upstream_queue.put_nowait(
                     format_status(_('Aircraft position is latitude {lat:.02f}, longitude {lon:.02f}').format(lat=self.lat, lon=self.lon), self)
                 )
+                if self.state.center_aircraft:
+                    self.main_window.center_on_aircraft()
             self.main_window.window.after(self.settings.following_interval, self.follow)
         if not self.downstream_queue.is_shutdown: # If the following has not been canceled
             thread = Thread(target=get_pos)
@@ -263,11 +263,15 @@ class UpstreamReader(object):
             self.show_tiles = False
         elif msg:
             self.status_var.set(msg)
-        self.disk_usage_var.set(_('Disk space used: {space} MB.').format(
+        self.disk_usage_var.set(_('Disk space used: {space} MB ({protected} MB protected).').format(
             space=format_decimal(
                 Decimal(self.tile_manager.disk_usage / 1024**2).quantize(Decimal('1.00')),
                 locale=LOCALE
-            )
+            ),
+            protected=format_decimal(
+                Decimal(self.tile_manager.protected_size / 1024**2).quantize(Decimal('1.00')),
+                locale=LOCALE
+            ),
         ))
         if self.tile_manager.disk_usage < self.settings.max_disk_usage * 0.9:
             self.main_window.disk_usage_label.configure(foreground='darkgreen')

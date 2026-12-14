@@ -11,6 +11,7 @@ a = Analysis(
         ('resources/world_data', 'resources/world_data'),
         ('README.md', '.'),
         ('LICENSE', '.'),
+        ('Contributors.md', '.'),
     ],
     hiddenimports=[
         'PIL._tkinter_finder',

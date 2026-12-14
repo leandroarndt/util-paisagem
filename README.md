@@ -35,3 +35,4 @@ If you need or prefer downloading the source code, either clone the repository o
 compressed file. In the last case, you'll also need to download
 [world data](https://github.com/leandroarndt/util-paisagem/raw/refs/heads/main/resources/world_data/GRAY_HR_SR_W.tif)
 and place it at the `resources/world_data` directory.
+**Note that you must use Python 3.15 or higher!**

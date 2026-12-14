@@ -21,10 +21,13 @@ from utilpaisagem.scenery.common import METER_SIZE
 from utilpaisagem.scenery.download_manager import DownloadManager
 from utilpaisagem.scenery.tile import Tile
 from utilpaisagem.gui.agents import Follower, UpstreamReader, Downloader
-from utilpaisagem.gui.common import format_status, validate_float, validate_int, Settings, QUIT, PADDING, LOCALE
-from utilpaisagem.gui.settings import SettingsWindow
+from utilpaisagem.gui.common import format_status, validate_float, validate_int, QUIT, PADDING, LOCALE
+from utilpaisagem.gui.settings import Settings
+from utilpaisagem.gui.settings_window import SettingsWindow
+from utilpaisagem.gui.state import State
 from utilpaisagem.gui.tile_manager import TileManager, TileColors
 from utilpaisagem.gui.upgrader import Upgrader
+from utilpaisagem.gui.tile_info import TileInfo
 from utilpaisagem.airports.aptdat import FGAirports
 from utilpaisagem.flightplan import FlightPlan, FlightPlanError
 
@@ -37,6 +40,7 @@ class MainWindow(object):
     connection:TelnetConnection
     downloader:Downloader
     settings:Settings
+    state:State
     tile_manager:TileManager
     fg_airports:FGAirports
     upgrader:Upgrader
@@ -55,6 +59,9 @@ class MainWindow(object):
     menu:tk.Menu
     file_menu:tk.Menu
     edit_menu:tk.Menu
+    tile_menu:tk.Menu
+    region_menu:tk.Menu
+    route_menu:tk.Menu
     help_menu:tk.Menu
 
     # Map
@@ -87,9 +94,13 @@ class MainWindow(object):
     lon_var:tk.StringVar
     lon_label:ttk.Label
     lon_input:tk.Text
-    download_tile_button:tk.Button
-    download_region_button:tk.Button
-    add_waypoint_button:tk.Button
+    download_tile_button:ttk.Button
+    download_region_button:ttk.Button
+    protect_tile_button:ttk.Button
+    protect_region_button:ttk.Button
+    delete_tile_button:ttk.Button
+    delete_region_button:ttk.Button
+    add_waypoint_button:ttk.Button
     current_waypoint:int # index in self.waypoints
     waypoints_var:tk.Variable
     waypoints_frame:ttk.Frame
@@ -108,19 +119,27 @@ class MainWindow(object):
     download_route_button:ttk.Button
     follow_button:ttk.Button
     follow_button_tip:Hovertip
-    center_on_aircraft_button:ttk.Button
-    center_on_aircraft_tip:Hovertip
+    center_on_aircraft_var:tk.BooleanVar
+    center_on_aircraft_input:ttk.Checkbutton
+    # center_on_aircraft_button:ttk.Button
+    #center_on_aircraft_tip:Hovertip
     others_frame:ttk.Frame
     settings_button:ttk.Button
 
     # Status bar
     status_var:tk.StringVar
     status_bar:ttk.Label
+    disk_usage_var:tk.StringVar
+    disk_usage_label:ttk.Label
 
     def __init__(self, resources_path:Path):
         # Prepare queue for processing status communication
         self.upstream_queue = Queue()
         self.tasks = {}
+
+        # Settings and state
+        self.settings = Settings()
+        self.state = State()
 
         # Create GUI
         self.resources_path = resources_path
@@ -139,31 +158,9 @@ class MainWindow(object):
         self.menu = tk.Menu(self.window)
         self.file_menu = tk.Menu(self.menu)
         self.file_menu.add_command(
-            label=_('Load route'),
-            command=self.load_route,
-        )
-        self.file_menu.add_command(
-            label=_('Clear route'),
-            command=self.clear_route,
-        )
-        self.file_menu.add_separator()
-        self.file_menu.add_command(
             label=_('Show orthophotos folder'),
             command=lambda: show_in_file_manager(str(self.settings.orthophotos_folder)),
         )
-        self.file_menu.add_command(
-            label=_('Show tile image'),
-            command=self.show_tile_image,
-        )
-        self.file_menu.add_command(
-            label=_('Delete tile'),
-            command=self.delete_tile,
-        )
-        self.file_menu.add_command(
-            label=_('Delete region'),
-            command=self.delete_region,
-        )
-        self.file_menu.add_separator()
         self.file_menu.add_command(
             label=_('Rescan downloaded tiles'),
             command=self.scan_tiles,
@@ -172,7 +169,6 @@ class MainWindow(object):
             label=_('Enforce disk usage limit'),
             command=lambda: self.tile_manager.enforce_storage_limits(),
         )
-        self.file_menu.add_separator()
         self.file_menu.add_command(
             label=_('Update translations'),
             command=self.update_translations,
@@ -184,17 +180,88 @@ class MainWindow(object):
         )
         self.edit_menu = tk.Menu(self.menu)
         self.edit_menu.add_command(
+            label=_('Copy tile index'),
+            command=lambda: pyperclip.copy(str(self.index)),
+        )
+        self.edit_menu.add_command(
             label=_('Copy coordinates'),
             command=lambda: pyperclip.copy(f'{self.lat}, {self.lon}'),
         )
         self.edit_menu.add_command(
-            label=_('Copy tile index'),
-            command=lambda: pyperclip.copy(str(self.index)),
+            label=_('Paste coordinates'),
+            command=self.paste_coordinates,
         )
         self.edit_menu.add_separator()
         self.edit_menu.add_command(
             label=_('Settings'),
             command=lambda: SettingsWindow(self.window, main_window=self),
+        )
+        self.tile_menu = tk.Menu(self.menu)
+        self.tile_menu.add_command(
+            label=_('Download tile'),
+            command=self.download_tile,
+        )
+        self.tile_menu.add_command(
+            label=_('Tile information'),
+            command=self.show_tile_info,
+        )
+        self.tile_menu.add_command(
+            label=_('Show tile image'),
+            command=self.show_tile_image,
+        )
+        self.tile_menu.add_command(
+            label=_('Protect tile'),
+            command=self.protect_tile,
+        )
+        self.tile_menu.add_command(
+            label=_('Unprotect tile'),
+            command=self.unprotect_tile,
+        )
+        self.tile_menu.add_command(
+            label=_('Delete tile'),
+            command=self.delete_tile,
+        )
+        self.region_menu = tk.Menu(self.menu)
+        self.region_menu.add_command(
+            label=_('Download region'),
+            command=self.download_region,
+        )
+        self.region_menu.add_command(
+            label=_('Protect region'),
+            command=self.protect_region,
+        )
+        self.region_menu.add_command(
+            label=_('Unprotect region'),
+            command=self.unprotect_region,
+        )
+        self.region_menu.add_command(
+            label=_('Delete region'),
+            command=self.delete_region,
+        )
+        self.route_menu = tk.Menu(self.menu)
+        self.route_menu.add_command(
+            label=_('Load route'),
+            command=self.load_route,
+        )
+        self.route_menu.add_command(
+            label=_('Clear route'),
+            command=self.clear_route,
+        )
+        self.route_menu.add_command(
+            label=_('Download route'),
+            command=self.download_route,
+        )
+        self.route_menu.add_command(
+            label=_('Protect route'),
+            command=self.protect_route,
+        )
+        self.route_menu.add_command(
+            label=_('Unprotect route'),
+            command=self.unprotect_route,
+        )
+        self.route_menu.add_command(
+            label=_('Delete route scenery'),
+            command=self.delete_route,
         )
         self.help_menu = tk.Menu(self.menu)
         self.help_menu.add_command(
@@ -206,8 +273,16 @@ class MainWindow(object):
             command=lambda: webbrowser.open('https://github.com/leandroarndt/util-paisagem/releases/latest'),
         )
         self.help_menu.add_command(
+            label=_('License'),
+            command=lambda: webbrowser.open('https://raw.githubusercontent.com/leandroarndt/util-paisagem/refs/heads/main/LICENSE'),
+        )
+        self.help_menu.add_command(
             label=_('Found a bug?'),
             command=lambda: webbrowser.open('https://github.com/leandroarndt/util-paisagem/issues'),
+        )
+        self.help_menu.add_command(
+            label=_('Contributors list'),
+            command=lambda: webbrowser.open('https://github.com/leandroarndt/util-paisagem/wiki/Contributors'),
         )
         self.help_menu.add_command(
             label=_('Contribute'),
@@ -224,6 +299,18 @@ class MainWindow(object):
         self.menu.add_cascade(
             label=_('Edit'),
             menu=self.edit_menu,
+        )
+        self.menu.add_cascade(
+            label=_('Tile'),
+            menu=self.tile_menu,
+        )
+        self.menu.add_cascade(
+            label=_('Region'),
+            menu=self.region_menu,
+        )
+        self.menu.add_cascade(
+            label=_('Route'),
+            menu=self.route_menu,
         )
         self.menu.add_cascade(
             label=_('Help'),
@@ -321,21 +408,33 @@ class MainWindow(object):
             text=_('Download region'),
             command=self.download_region,
         )
+        self.protect_tile_button = ttk.Button(
+            self.coordinates_frame,
+            text=_('Protect tile'),
+            command=self.protect_tile,
+        )
+        self.protect_region_button = ttk.Button(
+            self.coordinates_frame,
+            text=_('Protect region'),
+            command=self.protect_region,
+        )
         self.add_waypoint_button=ttk.Button(
             self.coordinates_frame,
             text=_('Add waypoint'),
             command=self.waypoint_button_press
         )
-        self.coordinates_frame.columnconfigure(1, weight=1)
+        self.coordinates_frame.columnconfigure((0,1), weight=1)
         self.index_label.grid(column=0, row=0, sticky=tk.E)
-        self.index_input.grid(column=1, row=0)
+        self.index_input.grid(column=1, row=0, sticky=tk.W+tk.E)
         self.lat_label.grid(column=0, row=1, sticky=tk.E)
-        self.lat_input.grid(column=1, row=1)
+        self.lat_input.grid(column=1, row=1, sticky=tk.W+tk.E)
         self.lon_label.grid(column=0, row=2, sticky=tk.E)
-        self.lon_input.grid(column=1, row=2)
-        self.download_tile_button.grid(column=0, row=3, columnspan=2, sticky=tk.W+tk.E)
-        self.download_region_button.grid(column=0, row=4, columnspan=2, sticky=tk.W+tk.E)
-        self.add_waypoint_button.grid(column=0, row=5, columnspan=2, sticky=tk.W+tk.E)
+        self.lon_input.grid(column=1, row=2, sticky=tk.W+tk.E)
+        self.download_tile_button.grid(column=0, row=3, sticky=tk.W+tk.E)
+        self.download_region_button.grid(column=1, row=3, sticky=tk.W+tk.E)
+        self.protect_tile_button.grid(column=0, row=4, sticky=tk.W+tk.E)
+        self.protect_region_button.grid(column=1, row=4, sticky=tk.W+tk.E)
+        self.add_waypoint_button.grid(column=0, row=6, columnspan=2, sticky=tk.W+tk.E)
         self.index_var.set(Tile.coordinates_to_index(lat=0, lon=0))
         self.index_input.bind('<FocusOut>', lambda *args, **kwargs: self.int_input_focus_out('index', *args, **kwargs))
         self.lat_input.bind('<FocusOut>', lambda *args, **kwargs: self.float_input_focus_out('lat', *args, **kwargs))
@@ -396,6 +495,11 @@ class MainWindow(object):
             text=_('Download route'),
             command=self.download_route,
         )
+        self.protect_route_button = ttk.Button(
+            self.waypoints_frame,
+            text=_('Protect route'),
+            command=self.protect_route,
+        )
         self.waypoints_frame.columnconfigure(0, weight=1)
         self.waypoints_frame.columnconfigure(1, weight=1)
         self.waypoints_frame.columnconfigure(2, weight=1)
@@ -409,7 +513,8 @@ class MainWindow(object):
         self.waypoints_down_button.grid(column=2, row=3, sticky=tk.W+tk.E)
         self.load_route_button.grid(column=0, row=4, sticky=tk.W+tk.E)
         self.clear_route_button.grid(column=1, row=4, columnspan=2, sticky=tk.W+tk.E)
-        self.download_route_button.grid(column=0, row=5, columnspan=3, sticky=tk.W+tk.E)
+        self.download_route_button.grid(column=0, row=5, columnspan=1, sticky=tk.W+tk.E)
+        self.protect_route_button.grid(column=1, row=5, columnspan=2, sticky=tk.W+tk.E)
         self.waypoints_frame.pack(fill=tk.X)
         # Following
         self.follow_frame = ttk.Frame(self.toolbar_frame, padding=PADDING)
@@ -424,17 +529,28 @@ class MainWindow(object):
             self.follow_button,
             text=_('Follow aircraft on Flightgear over telnet connection.')
         )
-        self.center_on_aircraft_button = ttk.Button(
+        self.center_on_aircraft_var = tk.BooleanVar(
+            self.follow_frame,
+            value=self.state.center_aircraft,
+        )
+        self.center_on_aircraft_input = ttk.Checkbutton(
             self.follow_frame,
             text=_('Center on aircraft'),
-            command=self.center_on_aircraft,
+            command=self.toggle_center_on_aircraft,
+            variable=self.center_on_aircraft_var,
         )
-        self.center_on_aircraft_tip = Hovertip(
-            self.center_on_aircraft_button,
-            text=_('Center map on aircraft and show the corresponding scenery tile.')
-        )
+        # self.center_on_aircraft_button = ttk.Button(
+        #     self.follow_frame,
+        #     text=_('Center on aircraft'),
+        #     command=self.center_on_aircraft,
+        # )
+        # self.center_on_aircraft_tip = Hovertip(
+        #     self.center_on_aircraft_button,
+        #     text=_('Center map on aircraft.')
+        # )
         self.follow_button.grid(column=0, row=0, sticky=tk.W+tk.E)
-        self.center_on_aircraft_button.grid(column=0, row=1, sticky=tk.W+tk.E)
+        # self.center_on_aircraft_button.grid(column=0, row=1, sticky=tk.W+tk.E)
+        self.center_on_aircraft_input.grid(column=0, row=1, sticky=tk.W+tk.E)
         # Settings, about etc.
         self.others_frame = ttk.Frame(self.toolbar_frame, padding=PADDING)
         self.others_frame.columnconfigure(0, weight=1)
@@ -461,17 +577,16 @@ class MainWindow(object):
         # Size
         self.window.update()
         self.window.minsize(self.window.winfo_width(), self.window.winfo_height()+32) # Account for menu bar
-        # Settings
-        self.settings = Settings()
 
         # Útil paisagem things
+        self.tile_manager = TileManager(self.upstream_queue, self.map_widget)
         self.download_manager = DownloadManager(
             center_lat=0,
             center_lon=0,
+            tile_manager=self.tile_manager,
             upstream_queue=self.upstream_queue,
             )
         self.download_manager.clear()
-        self.tile_manager = TileManager(self.upstream_queue, self.map_widget)
         self.scan_tiles()
 
         self.fg_airports = None
@@ -502,7 +617,7 @@ class MainWindow(object):
         self.downloader = Downloader(
             self.window,
             upstream_queue=self.upstream_queue,
-            tile_manager_queue=self.tile_manager.tile_queue,
+            tile_manager=self.tile_manager,
             download_manager=self.download_manager,
             interval=100,
         )
@@ -528,9 +643,13 @@ class MainWindow(object):
 
     # Menu commands
 
+    def show_tile_info(self):
+        thread = Thread(target=TileInfo, args=(self.window, self.index))
+        thread.start()
+
     def show_tile_image(self):
-        dds = Tile(self.index).get_path(self.settings.orthophotos_folder) / f'{self.index}.dds'
-        png = Tile(self.index).get_path(self.settings.orthophotos_folder) / f'{self.index}.png'
+        dds = Tile(self.index).get_path() / f'{self.index}.dds'
+        png = Tile(self.index).get_path() / f'{self.index}.png'
         if dds.exists():
             path = dds
         elif png.exists():
@@ -552,7 +671,7 @@ class MainWindow(object):
             message=_('Are you sure you want to delete tile {index}?').format(index=self.index)
         )
         if answer:
-            Tile(self.index).delete_files(self.tile_manager.tile_queue)
+            Tile(self.index, tile_manager=self.tile_manager).delete_files()
  
     def delete_region(self):
         def do_delete():
@@ -560,7 +679,7 @@ class MainWindow(object):
             tiles = self.download_manager.get_region(self.lat, self.lon, add=False)
             while tiles:
                 t = tiles.pop(0)
-                t.delete_files(self.tile_manager.tile_queue)
+                t.delete_files()
 
         answer = tk.messagebox.askyesno(
             title=_('Delete region?'),
@@ -568,6 +687,25 @@ class MainWindow(object):
                 lat=self.lat,
                 lon=self.lon,
             )
+        )
+        if answer:
+            thread = Thread(target=do_delete)
+            thread.start()
+
+    def delete_route(self):
+        def do_delete():
+            wp_list = self.get_route()
+            tiles = set()
+            for wp in wp_list:
+                region = self.download_manager.get_region(lat=wp[0], lon=wp[1], add=False)
+                for tile in region:
+                    tiles.add(tile)
+            for tile in tiles:
+                tile.delete_files()
+
+        answer = tk.messagebox.askyesno(
+            title=_('Delete route?'),
+            message=_('Are you sure you want to delete the scenery from the current route?'),
         )
         if answer:
             thread = Thread(target=do_delete)
@@ -590,12 +728,22 @@ class MainWindow(object):
             elif what == 'lon' and not (-180 <= value <= 180):
                 what_var[what].set(str(self.lon))
                 return
-            self.__dict__[what] = value
         except NumberFormatError:
             what_var[what].set(str(self.__dict__[what]))
             return
+        
+        # Verify if the value was changed
+        if what == 'lat':
+            if value == self.lat:
+                return
+        elif what == 'lon':
+            if value == self.lon:
+                return
+        self.__dict__[what] = value
+        
+        # Create marker
         if what in ['lat', 'lon']:
-            self.select_tile(mark=True, set_index=True)
+            self.select_tile(mark=True, set_index=True, fit_map=self.settings.zoom_selected)
     
     def int_input_focus_out(self, what:str, event:tk.Event):
         what_var = {
@@ -608,7 +756,28 @@ class MainWindow(object):
             what_var[what].set(str(self.__dict__[what]))
             return
         if what == 'index':
-            self.select_tile(mark=False, set_index=False)
+            self.select_tile(mark=False, set_index=False, fit_map=self.settings.zoom_selected)
+
+    def paste_coordinates(self):
+        contents:str = pyperclip.paste()
+        try:
+            if contents.count(',') != 1:
+                raise ValueError
+            if contents.startswith('geo:'):
+                contents = contents[4:]
+            if contents.endswith('\n'):
+                contents = contents[:-1]
+            lat, lon = contents.split(',')
+            lat, lon = float(lat), float(lon)
+            self.lat, self.lon = lat, lon
+            self.lat_var.set(str(self.lat))
+            self.lon_var.set(str(self.lon))
+            self.place_marker(self.map_widget.set_marker(self.lat, self.lon, text=contents))
+        except ValueError:
+            self.upstream_queue.put_nowait(format_status(
+                _('Cannot decode clipboard contents as coordinates.'),
+                self,
+            ))
 
     # Map and route operations
 
@@ -746,7 +915,8 @@ class MainWindow(object):
             title=_('Choose flight plan'),
             filetypes=(
                 (_('FlightGear flight plan'), '*.fgfp'),
-            )
+            ),
+            initialdir=self.state.last_route_dir,
         )
         if not file:
             return
@@ -761,6 +931,25 @@ class MainWindow(object):
                 )
             )
             return
+        except FileNotFoundError:
+            tk.messagebox.showwarning(
+                title=_('Unable to load route'),
+                message=_('Could not find file "{file}".').format(
+                    file=file
+                )
+            )
+            return
+        except Exception as e:
+            tk.messagebox.showwarning(
+                title=_('Unable to load route'),
+                message=_('Unable to load flight plan "{file}". Unknown error "{e}".').format(
+                    file=file,
+                    e=e,
+                )
+            )
+            return
+        self.state.last_route_dir = str(Path(file).parent)
+        self.state.save()
         self.clear_route()
         for wp in fp.waypoints:
             self.place_marker(
@@ -798,7 +987,7 @@ class MainWindow(object):
             self.lat_var.set(str(self.lat))
             self.lon_var.set(str(self.lon))
             self.place_marker(marker)
-            self.select_tile(mark=False, set_index=True)
+            self.select_tile(mark=False, set_index=True, fit_map=self.settings.zoom_selected)
             self.upstream_queue.put_nowait(format_status(
                 _('"{address}" found at {lat},{lon} using {using}.').format(
                     address=self.search_var.get(),
@@ -824,13 +1013,13 @@ class MainWindow(object):
         self.lat, self.lon = coords
         self.lat_var.set(str(coords[0]))
         self.lon_var.set(str(coords[1]))
-        self.select_tile(mark=False, set_index=True)
+        self.select_tile(mark=False, set_index=True, fit_map=self.settings.zoom_selected)
     
     def right_click_add_waypoint(self, coords:tuple[float]):
         self.lat, self.lon = coords
         self.lat_var.set(str(coords[0]))
         self.lon_var.set(str(coords[1]))
-        self.select_tile(mark=True, set_index=True)
+        self.select_tile(mark=True, set_index=True, fit_map=self.settings.zoom_selected)
         self.add_waypoint(self.marker)
 
     def select_waypoint(self, event):
@@ -849,7 +1038,7 @@ class MainWindow(object):
         self.current_waypoint = self.waypoints.index(marker)
         self.waypoints_list.select_set(self.current_waypoint)
         self.waypoint_name_var.set(marker.text)
-        self.select_tile(mark=False, set_index=True)
+        self.select_tile(mark=False, set_index=True, fit_map=self.settings.zoom_selected)
 
     def place_aircraft(self, lat, lon, active=True):
         if isinstance(self.aircraft, CanvasPositionMarker):
@@ -864,6 +1053,12 @@ class MainWindow(object):
             self.select_tile(mark=False, set_index=True, fit_map=False)
             self.map_widget.set_position(self.lat, self.lon)
 
+    def toggle_center_on_aircraft(self):
+        self.state.center_aircraft = self.center_on_aircraft_var.get()
+        self.state.save()
+        if self.state.center_aircraft:
+            self.center_on_aircraft()
+
     # Download based on latitude and longitude
     def download_tile(self):
         self.downloader.add_tile(
@@ -875,7 +1070,26 @@ class MainWindow(object):
     def download_region(self):
         self.download_manager.recenter(lat=self.lat, lon=self.lon)
 
-    def download_route(self):
+    def protect_tile(self):
+        tile = Tile(self.index, tile_manager=self.tile_manager, upstream_queue=self.upstream_queue)
+        tile.protect()
+
+    def protect_region(self):
+        region = self.download_manager.get_region(self.lat, self.lon, add=False)
+        for tile in region:
+            tile.protect()
+
+    def unprotect_tile(self):
+        tile = Tile(self.index, tile_manager=self.tile_manager, upstream_queue=self.upstream_queue)
+        tile.unprotect()
+
+    def unprotect_region(self):
+        region = self.download_manager.get_region(self.lat, self.lon, add=False)
+        for tile in region:
+            tile.unprotect()
+
+    def get_route(self):
+        wp_list = []
         distances = list(self.settings.distances.keys())
         distances.sort()
         step = METER_SIZE / 1000 # distances[0]
@@ -888,14 +1102,62 @@ class MainWindow(object):
             heading = coord1.heading_initial(coord2)
             for s in range(stops):
                 mid_coord = coord1.offset(heading, s*step)
-                self.download_manager.recenter(
-                    float(mid_coord.lat),
-                    float(mid_coord.lon),
-                )
-            self.download_manager.recenter(
-                float(coord2.lat),
-                float(coord2.lon),
-            )
+                # self.download_manager.recenter(
+                #     float(mid_coord.lat),
+                #     float(mid_coord.lon),
+                # )
+                wp_list.append((float(mid_coord.lat), float(mid_coord.lon)))
+            wp_list.append((float(coord2.lat), float(coord2.lon)))
+            # self.download_manager.recenter(
+            #     float(coord2.lat),
+            #     float(coord2.lon),
+            # )
+        return wp_list
+
+    def download_route(self):
+        # distances = list(self.settings.distances.keys())
+        # distances.sort()
+        # step = METER_SIZE / 1000 # distances[0]
+        # route = self.waypoints.copy()
+        # route.reverse() # DownloadManager puts last center first
+        # for i, wp in enumerate(route[:-1]):
+        #     coord1 = LatLon(*wp.position)
+        #     coord2 = LatLon(*route[i+1].position)
+        #     stops = int(coord1.distance(coord2) // step)
+        #     heading = coord1.heading_initial(coord2)
+        #     for s in range(stops):
+        #         mid_coord = coord1.offset(heading, s*step)
+        #         self.download_manager.recenter(
+        #             float(mid_coord.lat),
+        #             float(mid_coord.lon),
+        #         )
+        #     self.download_manager.recenter(
+        #         float(coord2.lat),
+        #         float(coord2.lon),
+        #     )
+        wp_list = self.get_route()
+        for wp in wp_list:
+            self.download_manager.recenter(*wp)
+
+    def protect_route(self):
+        wp_list = self.get_route()
+        tiles = set()
+        for wp in wp_list:
+            region = self.download_manager.get_region(lat=wp[0], lon=wp[1], add=False)
+            for tile in region:
+                tiles.add(tile)
+        for tile in tiles:
+            tile.protect()
+
+    def unprotect_route(self):
+        wp_list = self.get_route()
+        tiles = set()
+        for wp in wp_list:
+            region = self.download_manager.get_region(lat=wp[0], lon=wp[1], add=False)
+            for tile in region:
+                tiles.add(tile)
+        for tile in tiles:
+            tile.unprotect()
 
     # Aircraft following
     def follow(self):

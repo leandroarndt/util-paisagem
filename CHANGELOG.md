@@ -1,9 +1,22 @@
 # Útil paisagem changelog
 
-## NEXT
+## 0.8.0
 
+- Optionally protect tiles from automatic deletion.
+- Zoom on selected tile is now optional (defaults to zoom).
+- Optionally keep centering on aircraft when following it (defaults to keep centering).
+- Downloaded tiles may be filled.
+- Remember last flight plan directory.
+- "Tile", "region" and "route" menus.
+- Tile information window.
+- Paste comma-separated coordinates ("lat,lon" or "geo:lat,lon").
+- License and contributors list at "help" menu.
 - Change default telnet port to 5999 in order to avoid conflicts.
 - If single tile download is commanded, but the same tile is already queued (same index and resolution), it is not added again.
+- Numerous changes to tile management and download codes.
+- New file and directory verifications should avoid conflicts on previously populated Orthophotos folders (bug report by Emmanuel).
+- Automatic storage limit enforcement is now off by default.
+- Minimum Python version is now 3.15.
 
 ## 0.7.0
 

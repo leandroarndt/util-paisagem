@@ -1,12 +1,9 @@
 from typing import List, TYPE_CHECKING
 from xml.etree import ElementTree
 from pathlib import Path
+lazy from utilpaisagem.airports.aptdat import AptDat
 
 if TYPE_CHECKING:
-    from utilpaisagem.airports.aptdat import AptDat
-else:
-    class AptDat:
-        pass
     class FGFP:
         pass
 
