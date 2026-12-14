@@ -7,9 +7,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Útil paisagem 0.8.0rc3\n"
+"Project-Id-Version: Útil paisagem 0.8.0\n"
 "Report-Msgid-Bugs-To: utilpaisagem.locale@visaocatolica.com.br\n"
-"POT-Creation-Date: 2026-12-12 19:25-0300\n"
+"POT-Creation-Date: 2026-12-14 17:08-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -118,7 +118,7 @@ msgstr ""
 msgid "Tile information"
 msgstr ""
 
-#: utilpaisagem/gui/main.py:209 utilpaisagem/gui/tile_info.py:173
+#: utilpaisagem/gui/main.py:209 utilpaisagem/gui/tile_info.py:174
 msgid "Show tile image"
 msgstr ""
 
@@ -740,82 +740,82 @@ msgstr ""
 msgid "Calculated dimensions:"
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:91
+#: utilpaisagem/gui/tile_info.py:92
 msgid "Image file size:"
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:108
+#: utilpaisagem/gui/tile_info.py:109
 msgid "Download status:"
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:112
+#: utilpaisagem/gui/tile_info.py:113
 msgid "downloaded with failures."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:112
+#: utilpaisagem/gui/tile_info.py:113
 msgid "success."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:125
+#: utilpaisagem/gui/tile_info.py:126
 msgid "Download image division:"
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:129
+#: utilpaisagem/gui/tile_info.py:130
 #, python-brace-format
 msgid "{lines} lines, {columns} columns."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:140
+#: utilpaisagem/gui/tile_info.py:141
 msgid "Download failures:"
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:152
+#: utilpaisagem/gui/tile_info.py:153
 msgid "Protected tile:"
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:156
+#: utilpaisagem/gui/tile_info.py:157
 msgid "yes."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:156
+#: utilpaisagem/gui/tile_info.py:157
 msgid "no."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:163
+#: utilpaisagem/gui/tile_info.py:164
 #, python-brace-format
 msgid "No files found for tile {tile}."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:179
+#: utilpaisagem/gui/tile_info.py:180
 msgid "Close"
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:189
+#: utilpaisagem/gui/tile_info.py:190
 msgid "Loading image..."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:199
+#: utilpaisagem/gui/tile_info.py:200
 msgid "Tile image:"
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:204
+#: utilpaisagem/gui/tile_info.py:205
 msgid "Image loaded."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:207 utilpaisagem/gui/tile_info.py:215
+#: utilpaisagem/gui/tile_info.py:208 utilpaisagem/gui/tile_info.py:216
 msgid "Cannot display image"
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:208
+#: utilpaisagem/gui/tile_info.py:209
 #, python-brace-format
 msgid "Cannot display image for tile {tile}: file not found."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:212 utilpaisagem/gui/tile_info.py:221
+#: utilpaisagem/gui/tile_info.py:213 utilpaisagem/gui/tile_info.py:222
 msgid "Cannot load image."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:216
+#: utilpaisagem/gui/tile_info.py:217
 #, python-brace-format
 msgid "Cannot display image for tile {tile}: size exceeds limit ({limit} pixels)."
 msgstr ""

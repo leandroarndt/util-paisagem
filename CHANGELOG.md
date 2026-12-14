@@ -1,6 +1,6 @@
 # Útil paisagem changelog
 
-## 0.8.0rc3
+## 0.8.0
 
 - Optionally protect tiles from automatic deletion.
 - Zoom on selected tile is now optional (defaults to zoom).
@@ -15,6 +15,7 @@
 - If single tile download is commanded, but the same tile is already queued (same index and resolution), it is not added again.
 - Numerous changes to tile management and download codes.
 - New file and directory verifications should avoid conflicts on previously populated Orthophotos folders (bug report by Emmanuel).
+- Automatic storage limit enforcement is now off by default.
 - Minimum Python version is now 3.15.
 
 ## 0.7.0

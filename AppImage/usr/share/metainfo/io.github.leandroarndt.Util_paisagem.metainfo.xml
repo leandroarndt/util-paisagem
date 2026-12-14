@@ -27,7 +27,7 @@
   
   <releases>
 	
-	<release version="0.8.0rc3" date="2026-12-06">
+	<release version="0.8.0" date="2026-12-06">
 		<description>
 			<ul>Optionally protect tiles from automatic deletion.</ul>
 			<ul>Zoom on selected tile is now optional (defaults to zoom).</ul>
@@ -44,6 +44,7 @@
 			(same index and resolution), it is not added again.</ul>
 			<ul>New file and directory verifications should avoid conflicts on previously
 			populatwed Orthophotos folders.</ul>
+			<ul>utomatic storage limit enforcement is now off by default.</ul>
 			<ul>Numerous changes to tile management and download codes.</ul>
 
 			<ul xml:lang="pt_BR">Opcionalmente proteger ladrilhos contra remoção
@@ -65,6 +66,8 @@
 			já está na fila (mesmos índice e resolução), ele não é adicionado novamente.</ul>
 			<ul xml:lang="pt_BR">Novas verificações de diretório e arquivo devem prevenir
 			conflitos em pastas "Orthophotos" com conteúdo previamente existente.</ul>
+			<ul xml:lang="pt_BR">A opção de forçar automaticamente o limite de armazenamento
+			agora está desligada por padrão.
 			<ul xml:lang="pt_BR">Diversas alterações ao código de gerenciamento e download
 			de ladrilhos.</ul>
 		</description>

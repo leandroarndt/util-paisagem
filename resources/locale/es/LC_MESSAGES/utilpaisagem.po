@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Útil paisagem 0.7\n"
 "Report-Msgid-Bugs-To: utilpaisagem.locale@visaocatolica.com.br\n"
-"POT-Creation-Date: 2026-12-12 19:25-0300\n"
+"POT-Creation-Date: 2026-12-14 17:08-0300\n"
 "PO-Revision-Date: 2026-11-23 08:47-0300\n"
 "Last-Translator: Michat <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -122,7 +122,7 @@ msgstr "Descargar la tesela"
 msgid "Tile information"
 msgstr ""
 
-#: utilpaisagem/gui/main.py:209 utilpaisagem/gui/tile_info.py:173
+#: utilpaisagem/gui/main.py:209 utilpaisagem/gui/tile_info.py:174
 msgid "Show tile image"
 msgstr "Mostrar imagen de teselas"
 
@@ -794,91 +794,91 @@ msgstr "Formato del archivo de imagen:"
 msgid "Calculated dimensions:"
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:91
+#: utilpaisagem/gui/tile_info.py:92
 #, fuzzy
 msgid "Image file size:"
 msgstr "Formato del archivo de imagen:"
 
-#: utilpaisagem/gui/tile_info.py:108
+#: utilpaisagem/gui/tile_info.py:109
 #, fuzzy
 msgid "Download status:"
 msgstr "Radio de descarga:"
 
-#: utilpaisagem/gui/tile_info.py:112
+#: utilpaisagem/gui/tile_info.py:113
 #, fuzzy
 msgid "downloaded with failures."
 msgstr "Descargar la tesela"
 
-#: utilpaisagem/gui/tile_info.py:112
+#: utilpaisagem/gui/tile_info.py:113
 msgid "success."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:125
+#: utilpaisagem/gui/tile_info.py:126
 #, fuzzy
 msgid "Download image division:"
 msgstr "Radio de descarga:"
 
-#: utilpaisagem/gui/tile_info.py:129
+#: utilpaisagem/gui/tile_info.py:130
 #, python-brace-format
 msgid "{lines} lines, {columns} columns."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:140
+#: utilpaisagem/gui/tile_info.py:141
 #, fuzzy
 msgid "Download failures:"
 msgstr "Descargar la tesela"
 
-#: utilpaisagem/gui/tile_info.py:152
+#: utilpaisagem/gui/tile_info.py:153
 #, fuzzy
 msgid "Protected tile:"
 msgstr "Sélectionar una tesela"
 
-#: utilpaisagem/gui/tile_info.py:156
+#: utilpaisagem/gui/tile_info.py:157
 #, fuzzy
 msgid "yes."
 msgstr "Sí"
 
-#: utilpaisagem/gui/tile_info.py:156
+#: utilpaisagem/gui/tile_info.py:157
 #, fuzzy
 msgid "no."
 msgstr "No"
 
-#: utilpaisagem/gui/tile_info.py:163
+#: utilpaisagem/gui/tile_info.py:164
 #, fuzzy, python-brace-format
 msgid "No files found for tile {tile}."
 msgstr "No se han encontrado imágenes de la tesela {index}."
 
-#: utilpaisagem/gui/tile_info.py:179
+#: utilpaisagem/gui/tile_info.py:180
 msgid "Close"
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:189
+#: utilpaisagem/gui/tile_info.py:190
 msgid "Loading image..."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:199
+#: utilpaisagem/gui/tile_info.py:200
 #, fuzzy
 msgid "Tile image:"
 msgstr "Antigüedad de la tesela"
 
-#: utilpaisagem/gui/tile_info.py:204
+#: utilpaisagem/gui/tile_info.py:205
 msgid "Image loaded."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:207 utilpaisagem/gui/tile_info.py:215
+#: utilpaisagem/gui/tile_info.py:208 utilpaisagem/gui/tile_info.py:216
 msgid "Cannot display image"
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:208
+#: utilpaisagem/gui/tile_info.py:209
 #, fuzzy, python-brace-format
 msgid "Cannot display image for tile {tile}: file not found."
 msgstr "Nose puede borrar la tesela {index}: no encontrada."
 
-#: utilpaisagem/gui/tile_info.py:212 utilpaisagem/gui/tile_info.py:221
+#: utilpaisagem/gui/tile_info.py:213 utilpaisagem/gui/tile_info.py:222
 msgid "Cannot load image."
 msgstr ""
 
-#: utilpaisagem/gui/tile_info.py:216
+#: utilpaisagem/gui/tile_info.py:217
 #, python-brace-format
 msgid "Cannot display image for tile {tile}: size exceeds limit ({limit} pixels)."
 msgstr ""
