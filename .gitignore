@@ -223,3 +223,4 @@ utilpaisagem.nsi
 scripts/extractmessages
 scripts/create_rc_appimage.sh
 !dist_templates/utilpaisagem.nsi
+resources/*
