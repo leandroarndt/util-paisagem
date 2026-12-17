@@ -1,6 +1,7 @@
 import configparser, ast, appdirs
 from pathlib import Path
 from enum import Enum
+from utilpaisagem.gui.common import CODESET
 from utilpaisagem.scenery.common import DOWNLOAD_RES, MAX_RES, MIN_RES
 
 class _Sections(Enum):
@@ -52,8 +53,9 @@ class Settings(object):
     """
     _file:Path
     _settings:configparser.ConfigParser
+    _failed:bool
     fgdata_folder:str = str(Path.home() / '.fgdata' / 'fgdata_2024_1')
-    orthophotos_folder:str = str(Path('%(fgdata_folder)s') / 'utilpais agem' / 'Orthophotos')
+    orthophotos_folder:str = str(Path('%(fgdata_folder)s') / 'utilpaisagem' / 'Orthophotos')
     image_service:str = 'ArcGIS'
     tile_threads:int = 4
     image_threads:int = 4
@@ -137,26 +139,42 @@ class Settings(object):
         self.detail_zero = 0
 
         # Everything else
-        self.__class__._file = Path(appdirs.user_config_dir(appname='utilpaisagem')) / 'utilpaisagem.ini'
-        if not hasattr(self.__class__, '_settings'):
-            create = not self.__class__._file.exists()
-            self.__class__._settings = configparser.ConfigParser()
+        self._load()
+
+    @classmethod
+    def _load(cls):
+        cls._file = Path(appdirs.user_config_dir(appname='utilpaisagem')) / 'utilpaisagem.ini'
+        if not hasattr(cls, '_failed'):
+            cls._failed = False
+        if not hasattr(cls, '_settings'):
+            create = not cls._file.exists()
+            cls._settings = configparser.ConfigParser()
             # if create: # set default values
             for section in _Sections:
                 if section.value != 'DEFAULT':
-                    self.__class__._settings.add_section(section.value)
-            for k, v in self.__class__.__dict__.items():
+                    cls._settings.add_section(section.value)
+            for k, v in cls.__dict__.items():
                 try:
-                    self.__class__._settings[self.__class__._key_section[k]][k] = str(v)
+                    cls._settings[cls._key_section[k]][k] = str(v)
                 except KeyError:
                     pass
             if create:
-                if not self.__class__._file.parent.exists():
-                    self.__class__._file.parent.mkdir(parents=True)
-                with open(self.__class__._file, 'w') as file:
-                    self.__class__._settings.write(file)
+                if not cls._file.parent.exists():
+                    cls._file.parent.mkdir(parents=True)
+                with open(cls._file, 'w') as file:
+                    cls._settings.write(file)
             else: # read exiting file (possibly with new values)
-                self.__class__._settings.read(self.__class__._file)
+                try:
+                    cls._settings.read(cls._file)
+                except UnicodeDecodeError:
+                    try:
+                        cls._settings.read(cls._file, encoding=CODESET)
+                    except UnicodeDecodeError:
+                        cls._failed = True
+
+    @classmethod
+    def has_failed(cls):
+        return cls._failed
 
     @classmethod
     def reload(cls):

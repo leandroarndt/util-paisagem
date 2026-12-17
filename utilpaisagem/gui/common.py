@@ -13,6 +13,7 @@ HEADING_FONT = ('Helvetica', 14)
 
 # Text formatting
 LOCALE = locale.getlocale()[0] or 'en_US'
+CODESET = locale.getlocale()[1] or 'UTF-8'
 # Test locale
 try:
     format_datetime(datetime.now(), format='short', locale=LOCALE)
@@ -66,4 +67,3 @@ class TileColors:
         protected_failed = 'darkgoldenrod1'
         protected_old = 'slategray4'
         selected = 'darkturquoise'
-
