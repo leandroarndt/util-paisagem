@@ -635,6 +635,13 @@ class MainWindow(object):
             interval=100)
         self.upstream_reader.read()
 
+        if self.settings.has_failed():
+            tk.messagebox.showerror(
+                _('Could not read settings'),
+                _(("Útil paisagem's settings file could not be read due to character "
+                "decoding error. Falling back to default settings. Please avoid "
+                "non-English caracters on this system.")),
+            )
         self.window.deiconify()
 
         self.upgrader = Upgrader(upstream_queue=self.upstream_queue)
