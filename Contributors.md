@@ -20,3 +20,8 @@ Below is a list sorted by contribution category:
 - Miguel
 - Patricio
 - Zakharov
+
+## Feature request
+
+- Oswald
+- Container32

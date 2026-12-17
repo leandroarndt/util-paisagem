@@ -2,7 +2,7 @@
 
 ## 0.8.0
 
-- Optionally protect tiles from automatic deletion.
+- Optionally protect tiles from automatic deletion (feature request by [Oswald on FlightGear forum](https://forum.flightgear.org/viewtopic.php?p=442031#p442031)).
 - Zoom on selected tile is now optional (defaults to zoom).
 - Optionally keep centering on aircraft when following it (defaults to keep centering).
 - Downloaded tiles may be filled.
@@ -12,7 +12,7 @@
 - Paste comma-separated coordinates ("lat,lon" or "geo:lat,lon").
 - License and contributors list at "help" menu.
 - Change default telnet port to 5999 in order to avoid conflicts.
-- If single tile download is commanded, but the same tile is already queued (same index and resolution), it is not added again.
+- If single tile download is commanded, but the same tile is already queued (same index and resolution), it is not added again (feature request by [Container32](https://github.com/leandroarndt/util-paisagem/issues/22)).
 - Numerous changes to tile management and download codes.
 - New file and directory verifications should avoid conflicts on previously populated Orthophotos folders (bug report by Emmanuel).
 - Automatic storage limit enforcement is now off by default.
