@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Útil paisagem 0.7\n"
 "Report-Msgid-Bugs-To: utilpaisagem.locale@visaocatolica.com.br\n"
-"POT-Creation-Date: 2026-12-14 17:08-0300\n"
+"POT-Creation-Date: 2026-12-17 19:33-0300\n"
 "PO-Revision-Date: 2026-11-23 08:47-0300\n"
 "Last-Translator: Michat <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -288,11 +288,11 @@ msgstr "Siguiente"
 msgid "Down"
 msgstr "Anterior"
 
-#: utilpaisagem/gui/main.py:525 utilpaisagem/gui/main.py:1183
+#: utilpaisagem/gui/main.py:525 utilpaisagem/gui/main.py:1164
 msgid "Follow aircraft"
 msgstr "Seguir a la aeronave"
 
-#: utilpaisagem/gui/main.py:530 utilpaisagem/gui/main.py:1184
+#: utilpaisagem/gui/main.py:530 utilpaisagem/gui/main.py:1165
 msgid "Follow aircraft on Flightgear over telnet connection."
 msgstr "Seguir a la aeonave en  FlightGear sobre conexión Telnet."
 
@@ -309,100 +309,118 @@ msgstr "Los aeropuertos de FlightGear han sido cargados."
 msgid "FlightGear airports file not found at {path}."
 msgstr "Archivo de aeropuertos de FlightGear no encontrado en: {path}."
 
-#: utilpaisagem/gui/main.py:659
+#: utilpaisagem/gui/main.py:640
+msgid "Could not read settings"
+msgstr ""
+
+#: utilpaisagem/gui/main.py:642
+msgid ""
+"Útil paisagem's settings file could not be read due to character decoding"
+" error. "
+msgstr ""
+
+#: utilpaisagem/gui/main.py:643
+msgid "Falling back to default settings. "
+msgstr ""
+
+#: utilpaisagem/gui/main.py:644
+msgid "Please avoid non-English caracters on this system."
+msgstr ""
+
+#: utilpaisagem/gui/main.py:668
 msgid "Image not found"
 msgstr "Imagen no encontrada"
 
-#: utilpaisagem/gui/main.py:660
+#: utilpaisagem/gui/main.py:669
 #, python-brace-format
 msgid "No image found for tile {index}."
 msgstr "No se han encontrado imágenes de la tesela {index}."
 
-#: utilpaisagem/gui/main.py:670
+#: utilpaisagem/gui/main.py:679
 msgid "Delete tile?"
 msgstr "¿Borrar la tesela?"
 
-#: utilpaisagem/gui/main.py:671
+#: utilpaisagem/gui/main.py:680
 #, python-brace-format
 msgid "Are you sure you want to delete tile {index}?"
 msgstr "¿Estás seguro de querer borrar la tesela {index}?"
 
-#: utilpaisagem/gui/main.py:685
+#: utilpaisagem/gui/main.py:694
 msgid "Delete region?"
 msgstr "¿Borrar la región?"
 
-#: utilpaisagem/gui/main.py:686
+#: utilpaisagem/gui/main.py:695
 #, python-brace-format
 msgid "Are you sure you want to delete region centered on {lat}, {lon}?"
 msgstr "¿Estaś seguro de querer borrar la región comprendida entre: {lat}, {lon}?"
 
-#: utilpaisagem/gui/main.py:707
+#: utilpaisagem/gui/main.py:716
 #, fuzzy
 msgid "Delete route?"
 msgstr "¿Borrar la tesela?"
 
-#: utilpaisagem/gui/main.py:708
+#: utilpaisagem/gui/main.py:717
 #, fuzzy
 msgid "Are you sure you want to delete the scenery from the current route?"
 msgstr "¿Estás seguro de querer borrar la tesela {index}?"
 
-#: utilpaisagem/gui/main.py:778
+#: utilpaisagem/gui/main.py:787
 msgid "Cannot decode clipboard contents as coordinates."
 msgstr ""
 
-#: utilpaisagem/gui/main.py:915
+#: utilpaisagem/gui/main.py:924
 msgid "Choose flight plan"
 msgstr "Elegir plan de vuelo"
 
-#: utilpaisagem/gui/main.py:917
+#: utilpaisagem/gui/main.py:926
 msgid "FlightGear flight plan"
 msgstr "Plan de vuelo de FlightGear"
 
-#: utilpaisagem/gui/main.py:928 utilpaisagem/gui/main.py:936
-#: utilpaisagem/gui/main.py:944
+#: utilpaisagem/gui/main.py:937 utilpaisagem/gui/main.py:945
+#: utilpaisagem/gui/main.py:953
 msgid "Unable to load route"
 msgstr "No se ha podido cargar la ruta"
 
-#: utilpaisagem/gui/main.py:929
+#: utilpaisagem/gui/main.py:938
 #, python-brace-format
 msgid "No waypoint found at file \"{file}\". Please check its integrity."
 msgstr ""
 "No se ha encontrado wayponint en \"{file}\". Por favor comprueba su "
 "integridad."
 
-#: utilpaisagem/gui/main.py:937
+#: utilpaisagem/gui/main.py:946
 #, fuzzy, python-brace-format
 msgid "Could not find file \"{file}\"."
 msgstr "No se puede encontrar la dirección {address}."
 
-#: utilpaisagem/gui/main.py:945
+#: utilpaisagem/gui/main.py:954
 #, python-brace-format
 msgid "Unable to load flight plan \"{file}\". Unknown error \"{e}\"."
 msgstr ""
 
-#: utilpaisagem/gui/main.py:969 utilpaisagem/gui/main.py:973
+#: utilpaisagem/gui/main.py:978 utilpaisagem/gui/main.py:982
 msgid "FlightGear's database"
 msgstr "Base de datos de FlightGear"
 
-#: utilpaisagem/gui/main.py:984
+#: utilpaisagem/gui/main.py:993
 msgid "Open Street Maps"
 msgstr "Open Street Maps"
 
-#: utilpaisagem/gui/main.py:992
+#: utilpaisagem/gui/main.py:1001
 #, python-brace-format
 msgid "\"{address}\" found at {lat},{lon} using {using}."
 msgstr "\"{address}\" encontrada en {lat},{lon} usandose {using}."
 
-#: utilpaisagem/gui/main.py:1003
+#: utilpaisagem/gui/main.py:1012
 #, python-brace-format
 msgid "Could not find address {address}."
 msgstr "No se puede encontrar la dirección {address}."
 
-#: utilpaisagem/gui/main.py:1177
+#: utilpaisagem/gui/main.py:1158
 msgid "Stop following"
 msgstr "Parar el seguimiento"
 
-#: utilpaisagem/gui/main.py:1178
+#: utilpaisagem/gui/main.py:1159
 msgid "Stop following aircraft on FlightGear"
 msgstr "Parar el seguimiento de la aeronave en FlightGear"
 
@@ -919,16 +937,16 @@ msgstr ""
 msgid "Searching for tiles to display"
 msgstr "Buscando teselas a mostrar"
 
-#: utilpaisagem/gui/tile_manager.py:581
+#: utilpaisagem/gui/tile_manager.py:582
 msgid "Finished searching for tiles to display."
 msgstr "Terminada la busqueda de teselas a mostrar."
 
-#: utilpaisagem/gui/tile_manager.py:629 utilpaisagem/gui/tile_manager.py:712
+#: utilpaisagem/gui/tile_manager.py:630 utilpaisagem/gui/tile_manager.py:713
 #, python-brace-format
 msgid "Could not delete tile {index}: not found."
 msgstr "Nose puede borrar la tesela {index}: no encontrada."
 
-#: utilpaisagem/gui/tile_manager.py:646 utilpaisagem/gui/tile_manager.py:731
+#: utilpaisagem/gui/tile_manager.py:647 utilpaisagem/gui/tile_manager.py:732
 #, fuzzy, python-brace-format
 msgid "Tile {index} deleted."
 msgstr "Indice de teselas:"

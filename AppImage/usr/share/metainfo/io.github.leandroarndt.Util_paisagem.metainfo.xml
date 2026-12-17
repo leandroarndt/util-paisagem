@@ -27,7 +27,7 @@
   
   <releases>
 	
-	<release version="0.8.0" date="2026-12-06">
+	<release version="0.8.1" date="2026-12-06">
 		<description>
 			<ul>Optionally protect tiles from automatic deletion.</ul>
 			<ul>Zoom on selected tile is now optional (defaults to zoom).</ul>
@@ -46,6 +46,7 @@
 			populatwed Orthophotos folders.</ul>
 			<ul>utomatic storage limit enforcement is now off by default.</ul>
 			<ul>Numerous changes to tile management and download codes.</ul>
+			<ul>Try to deal with character decoding error and show error if failed.</ul>
 
 			<ul xml:lang="pt_BR">Opcionalmente proteger ladrilhos contra remoção
 			automática</ul>
@@ -70,6 +71,8 @@
 			agora está desligada por padrão.
 			<ul xml:lang="pt_BR">Diversas alterações ao código de gerenciamento e download
 			de ladrilhos.</ul>
+			</ul xml:lang="pt_BR">Tenta lidar com erros de decodificação de caracteres e
+			alerta se não foi possível.</ul>
 		</description>
 	</release>
   </releases>

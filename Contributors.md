@@ -20,6 +20,8 @@ Below is a list sorted by contribution category:
 - Miguel
 - Patricio
 - Zakharov
+- Oswald
+- I-PIC68
 
 ## Feature request
 

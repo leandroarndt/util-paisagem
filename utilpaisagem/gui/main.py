@@ -638,9 +638,11 @@ class MainWindow(object):
         if self.settings.has_failed():
             tk.messagebox.showerror(
                 _('Could not read settings'),
-                _(("Útil paisagem's settings file could not be read due to character "
-                "decoding error. Falling back to default settings. Please avoid "
-                "non-English caracters on this system.")),
+                (
+                    _("Útil paisagem's settings file could not be read due to character decoding error. ") + \
+                    _('Falling back to default settings. ') + \
+                    _('Please avoid non-English caracters on this system.')
+                ),
             )
         self.window.deiconify()
 
@@ -1109,39 +1111,11 @@ class MainWindow(object):
             heading = coord1.heading_initial(coord2)
             for s in range(stops):
                 mid_coord = coord1.offset(heading, s*step)
-                # self.download_manager.recenter(
-                #     float(mid_coord.lat),
-                #     float(mid_coord.lon),
-                # )
                 wp_list.append((float(mid_coord.lat), float(mid_coord.lon)))
             wp_list.append((float(coord2.lat), float(coord2.lon)))
-            # self.download_manager.recenter(
-            #     float(coord2.lat),
-            #     float(coord2.lon),
-            # )
         return wp_list
 
     def download_route(self):
-        # distances = list(self.settings.distances.keys())
-        # distances.sort()
-        # step = METER_SIZE / 1000 # distances[0]
-        # route = self.waypoints.copy()
-        # route.reverse() # DownloadManager puts last center first
-        # for i, wp in enumerate(route[:-1]):
-        #     coord1 = LatLon(*wp.position)
-        #     coord2 = LatLon(*route[i+1].position)
-        #     stops = int(coord1.distance(coord2) // step)
-        #     heading = coord1.heading_initial(coord2)
-        #     for s in range(stops):
-        #         mid_coord = coord1.offset(heading, s*step)
-        #         self.download_manager.recenter(
-        #             float(mid_coord.lat),
-        #             float(mid_coord.lon),
-        #         )
-        #     self.download_manager.recenter(
-        #         float(coord2.lat),
-        #         float(coord2.lon),
-        #     )
         wp_list = self.get_route()
         for wp in wp_list:
             self.download_manager.recenter(*wp)

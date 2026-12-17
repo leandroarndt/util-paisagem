@@ -18,6 +18,10 @@
 - Automatic storage limit enforcement is now off by default.
 - Minimum Python version is now 3.15.
 
+### 0.8.1
+
+- Try to deal with character decoding error and show error if failed (bug reported by [Oswald on FlightGear forum](https://forum.flightgear.org/viewtopic.php?p=442682#p442682) and confirmed by I-PIC68).
+
 ## 0.7.0
 
 - Load FlightGear XML route files.
