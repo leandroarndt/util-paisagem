@@ -50,10 +50,16 @@ class TileInfo(object):
         )
         self.coordinates_label = ttk.Label(
             self.window,
-            text=_('(Latitude {lat}, longitude {lon})').format(
-                lat=format_decimal(self.tile.coordinates.lat_median, locale=LOCALE),
-                lon=format_decimal(self.tile.coordinates.lon_median, locale=LOCALE),
-            ),
+            text='\n'.join((
+                _('Latitude: {lat_top} to {lat_bottom}.').format(
+                    lat_top=format_decimal(self.tile.coordinates.lat_top, locale=LOCALE),
+                    lat_bottom=format_decimal(self.tile.coordinates.lat_bottom, locale=LOCALE)
+                ),
+                _('Longitude: {lon_left} to {lon_right}.').format(
+                    lon_left=format_decimal(self.tile.coordinates.lon_left, locale=LOCALE),
+                    lon_right=format_decimal(self.tile.coordinates.lon_right, locale=LOCALE),
+                ),
+            )),
             anchor=tk.CENTER,
         )
         self.path_label = ttk.Label(
