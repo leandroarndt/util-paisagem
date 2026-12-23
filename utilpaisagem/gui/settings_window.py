@@ -371,6 +371,20 @@ class BasicSettingsWindow(SettingsWindow):
             link=IMAGE_SERVICES[self.image_service_var.get()].license_link,
         ))
 
+    def apply(self):
+        self.settings.fgdata_folder = self.fg_path_var.get()
+        self.settings.orthophotos_folder = str(Path(self.orthophotos_var.get()) / 'Orthophotos')
+        self.settings.host = self.host_var.get()
+        try:
+            self.settings.port = int(self.port_var.get())
+        except tk.TclError:
+            tk.messagebox.showerror(
+                    title=_('Invalid value'),
+                    message=_('Invalid value in port configuration. Please inform an integer value.'),
+            )
+            return
+        self.settings.image_service = self.image_service_var.get()
+
 class AdvancedSettingsWindow(SettingsWindow):
     # Útil paisagem things
     settings:Settings
