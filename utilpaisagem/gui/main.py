@@ -573,7 +573,6 @@ class MainWindow(object):
 
         # Size
         self.window.update()
-        self.window.minsize(self.window.winfo_width(), self.window.winfo_height()+32) # Account for menu bar
 
         # Útil paisagem things
         self.tile_manager = TileManager(self.upstream_queue, self.map_widget)
@@ -641,6 +640,8 @@ class MainWindow(object):
                     _('Please avoid non-English caracters on this system.')
                 ),
             )
+
+        self.window.geometry(f'{self.state.window_width}x{self.state.window_height}')
         self.window.deiconify()
 
         self.upgrader = Upgrader(upstream_queue=self.upstream_queue)
@@ -1172,5 +1173,9 @@ class MainWindow(object):
             if not self.following_queue.is_shutdown:
                 self.following_queue.shutdown(immediate=True)
                 self.follower.close_connection()
+        self.window.deiconify()
+        self.state.window_height = self.window.winfo_height()
+        self.state.window_width = self.window.winfo_width()
+        self.state.save()
         QUIT.set()        
         self.window.destroy()
