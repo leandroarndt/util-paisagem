@@ -734,7 +734,7 @@ class MainWindow(object):
             elif what == 'lon' and not (-180 <= value <= 180):
                 what_var[what].set(str(self.lon))
                 return
-        except NumberFormatError:
+        except ValueError:
             what_var[what].set(str(self.__dict__[what]))
             return
         
@@ -758,7 +758,7 @@ class MainWindow(object):
         try:
             value = validate_int(what_var[what].get())
             self.__dict__[what] = value
-        except NumberFormatError:
+        except ValueError:
             what_var[what].set(str(self.__dict__[what]))
             return
         if what == 'index':

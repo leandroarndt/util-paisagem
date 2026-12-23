@@ -140,6 +140,33 @@ class SettingsWindow(object):
         self.settings.reload()
         self.window.destroy()
 
+    def validate_value(self, var:tk.Variable|ttk.Entry, place:str) -> int:
+        if isinstance(var, tk.IntVar): # Integer
+            try:
+                return validate_int(var.get())
+            except tk.TclError:
+                tk.messagebox.showerror(
+                    title=_('Invalid configuration'),
+                    message=_(
+                        'Invalid value in {place} configuration. Please inform an integer number.'
+                    ).format(
+                        place=place
+                    ),
+                )
+                raise ValueError
+        else: # Float
+            try:
+                return validate_float(var.get())
+            except ValueError:
+                tk.messagebox.showerror(
+                    title=_('Invalid configuration'),
+                    message=_(
+                        'Invalid value in {place} configuration. Please inform a valid number.'
+                    ).format(
+                        place=place,
+                    ),
+                )
+
     def apply(self):
         raise NotImplementedError('Settings window should implement an "apply" method')
 
@@ -376,12 +403,8 @@ class BasicSettingsWindow(SettingsWindow):
         self.settings.orthophotos_folder = str(Path(self.orthophotos_var.get()) / 'Orthophotos')
         self.settings.host = self.host_var.get()
         try:
-            self.settings.port = int(self.port_var.get())
-        except tk.TclError:
-            tk.messagebox.showerror(
-                    title=_('Invalid value'),
-                    message=_('Invalid value in port configuration. Please inform an integer value.'),
-            )
+            self.settings.port = self.validate_value(self.port_var, _('FlightGear port'))
+        except ValueError:
             return
         self.settings.image_service = self.image_service_var.get()
 
@@ -595,6 +618,7 @@ class AdvancedSettingsWindow(SettingsWindow):
             text=_('Interval retrieving aircraft location:'),
         )
         self.interval_input = ttk.Entry(self.connection_frame, textvariable=self.interval_var)
+        interval = self.interval_var.get()
         self.interval_seconds_label = ttk.Label(self.connection_frame, text=_('seconds'))
         self.timeout_var = tk.StringVar(
             self.connection_frame,
@@ -1004,68 +1028,49 @@ class AdvancedSettingsWindow(SettingsWindow):
         ))
 
     def apply(self):
-        self.settings.fgdata_folder = self.fg_path_var.get()
-        self.settings.orthophotos_folder = str(Path(self.orthophotos_var.get()) / 'Orthophotos')
-        self.settings.host = self.host_var.get()
         try:
-            self.settings.port = int(self.port_var.get())
-        except tk.TclError:
-            tk.messagebox.showerror(
-                    title=_('Invalid value'),
-                    message=_('Invalid value in port configuration. Please inform an integer value.'),
+            self.settings.fgdata_folder = self.fg_path_var.get()
+            self.settings.orthophotos_folder = str(Path(self.orthophotos_var.get()) / 'Orthophotos')
+            self.settings.host = self.host_var.get()
+            self.settings.port = self.validate_value(
+                self.port_var,
+                _('FlightGear port'),
             )
-            return
-        try:
-            self.settings.following_interval = int(self.interval_var.get())*1000
-        except tk.TclError:
-            tk.messagebox.showerror(
-                    title=_('Invalid value'),
-                    message=_('Invalid value in following interval configuration. Please inform an integer value.'),
+            following_interval = self.validate_value(
+                self.interval_var,
+                _('following interval'),
+            ) * 1000
+            if following_interval > 1:
+                self.settings.following_interval = following_interval
+            self.settings.connection_timeout = self.validate_value(
+                self.timeout_var,
+                _('connection timeout',)
             )
-            return
-        try:
-            self.settings.connection_timeout = validate_float(self.timeout_input.get())
-        except NumberFormatErrorq:
-            tk.messagebox.showerror(
-                    title=_('Invalid value'),
-                    message=_('Invalid value in connection timeout configuration. Please inform a numeric value.'),
+            self.settings.image_service = self.image_service_var.get()
+            self.settings.radius = self.validate_value(
+                self.radius_var,
+                _('download radius'),
             )
-            return
-        self.settings.image_service = self.image_service_var.get()
-        try:
-            self.settings.radius = int(self.radius_var.get())
-        except tk.TclError:
-            tk.messagebox.showerror(
-                    title=_('Invalid value'),
-                    message=_('Invalid value in download radius configuration. Please inform an integer value.'),
+            self.settings.tile_threads = self.validate_value(
+                self.tiles_var,
+                _('maximum simultaneous tiles'),
             )
-            return
-        try:
-            self.settings.tile_threads = int(self.tiles_var.get())
-        except tk.TclError:
-            tk.messagebox.showerror(
-                    title=_('Invalid value'),
-                    message=_('Invalid value in maximum simultaneous tiles configuration. Please inform an integer value.'),
+            self.settings.image_threads = self.validate_value(
+                self.threads_var,
+                _('maximum simultaneous downloads for each tile'),
             )
-            return
-        try:
-            self.settings.image_threads = int(self.threads_var.get())
-        except tk.TclError:
-            tk.messagebox.showerror(
-                    title=_('Invalid value'),
-                    message=_('Invalid value in maximum simultaneous downloads for each tile configuration. Please inform an integer value.'),
-            )
-            return
-        self.settings.download_res = self.unformat_size(self.resolution_var.get())
-        self.settings.image_format = COMPRESSION[self.image_format_var.get()]
-        self.settings.download_ocean = True if self.download_ocean_var.get() == _('Yes') else False
-        self.settings.force_single_tile = True if self.force_download_var.get() == _('Yes') else False
-        distances = {}
-        max_distance = 0
-        try:
+            self.settings.download_res = self.unformat_size(self.resolution_var.get())
+            self.settings.image_format = COMPRESSION[self.image_format_var.get()]
+            self.settings.download_ocean = True if self.download_ocean_var.get() == _('Yes') else False
+            self.settings.force_single_tile = True if self.force_download_var.get() == _('Yes') else False
+            distances = {}
+            max_distance = 0
             for d in self.distances:
-                if d.status.get() and d.distance.get() > 0:
-                    dist = int(d.distance.get())
+                dist = self.validate_value(
+                    d.distance,
+                    _('distance value in image resolution'),
+                )
+                if dist > 0:
                     distances[dist] = d.resolution
                     if dist > max_distance:
                         max_distance = dist
@@ -1073,54 +1078,27 @@ class AdvancedSettingsWindow(SettingsWindow):
                 res = distances.pop(sorted(distances.keys())[-1])
                 distances[self.settings.radius] = res
             self.settings.distances = distances
-        except tk.TclError:
-            tk.messagebox.showerror(
-                    title=_('Invalid value'),
-                    message=_('Invalid distance value in image resolution configuration ({r}). Please inform an integer value.')\
-                        .format(r=_('{res} m/px').format(
-                            res=format_decimal(Decimal(RESOLUTIONS[d.resolution]).quantize(Decimal('1.00')), locale=LOCALE)),
-                        )
+            self.settings.renewal_age = self.validate_value(
+                self.renewal_age_var,
+                _('tile renewal age'),
             )
-            return
-        try:
-            self.settings.renewal_age = int(self.renewal_age_var.get())
-        except tk.TclError:
-            tk.messagebox.showerror(
-                    title=_('Invalid value'),
-                    message=_('Invalid value in tile renewal age configuration. Please inform an integer value.'),
+            self.settings.deletion_age = self.validate_value(
+                self.deletion_age_var,
+                _('tile deletion age'),
             )
-            return
-        try:
-            self.settings.deletion_age = int(self.deletion_age_var.get())
-        except tk.TclError:
-            tk.messagebox.showerror(
-                title=_('Invalid value'),
-                message=_('Invalid value in tile deletion age configuration. Please inform an integer value.')
+            self.settings.max_disk_usage = self.validate_value(
+                self.disk_space_limit_var,
+                _('disk usage limit'),
+            ) * 1024 ** 2
+            self.settings.auto_clean = self.auto_clean_var.get()
+            self.settings.detail_tile = self.validate_value(
+                self.detail_tile_var,
+                _('scenery tile visualization'),
             )
-        try:
-            self.settings.max_disk_usage = int(self.disk_space_limit_var.get() * 1024 ** 2)
-        except tk.TclError:
-            tk.messagebox.showerror(
-                title=_('Invalid value'),
-                message=_('Invalid value in disk usage limit configuration. Please inform an integer value.')
-            )
-        self.settings.auto_clean = self.auto_clean_var.get()
-        try:
-            self.settings.detail_degree = int(self.detail_degree_var.get())
-        except tk.TclError:
-            tk.messagebox.showerror(
-                title=_('Invalid value'),
-                message=_('Invalid value in degree tile visualization configuration. Please inform an integer value.')
-            )
-        try:
-            self.settings.detail_tile = int(self.detail_tile_var.get())
-        except tk.TclError:
-            tk.messagebox.showerror(
-                title=_('Invalid value'),
-                message=_('Invalid value in scenery tile visualization configuration. Please inform an integer value.')
-            )
-        self.settings.zoom_selected = self.zoom_selected_var.get()
-        if self.fill_tiles_var.get() != self.settings.fill_tiles:
-            self.settings.fill_tiles = self.fill_tiles_var.get()
-            self.main_window.tile_manager.tiles_update_fill()
-        self.settings.download_translations = self.translations_var.get()
+            self.settings.zoom_selected = self.zoom_selected_var.get()
+            if self.fill_tiles_var.get() != self.settings.fill_tiles:
+                self.settings.fill_tiles = self.fill_tiles_var.get()
+                self.main_window.tile_manager.tiles_update_fill()
+            self.settings.download_translations = self.translations_var.get()
+        except ValueError:
+            pass

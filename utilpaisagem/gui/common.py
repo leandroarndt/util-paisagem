@@ -5,7 +5,7 @@ import locale
 from datetime import datetime
 from babel.dates import LOCALTZ, format_datetime
 from babel.core import UnknownLocaleError
-from babel.numbers import parse_decimal, parse_number
+from babel.numbers import parse_decimal, parse_number, NumberFormatError
 
 # GUI defaults
 PADDING = 6
@@ -36,9 +36,12 @@ def validate_float(text:str):
     try:
         return float(text)
     except ValueError:
-        return float(parse_decimal(text, locale=LOCALE))
+        try:
+            return float(parse_decimal(text, locale=LOCALE))
+        except NumberFormatError:
+            raise ValueError
 
-def validate_int(text:str):
+def validate_int(text:str) -> int:
     """
     Validates an integer number and returns it as an integer.
     Raises error if not possible both using int() and using babel.numbers.parse_number().
@@ -49,7 +52,10 @@ def validate_int(text:str):
     try:
         return int(text)
     except ValueError:
-        return parse_number(text, locale=LOCALE)
+        try:
+            return parse_number(text, locale=LOCALE)
+        except NumberFormatError:
+            raise ValueError
 
 # App-wide events
 
