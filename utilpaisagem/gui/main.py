@@ -124,8 +124,6 @@ class MainWindow(object):
     center_on_aircraft_input:ttk.Checkbutton
     # center_on_aircraft_button:ttk.Button
     #center_on_aircraft_tip:Hovertip
-    others_frame:ttk.Frame
-    settings_button:ttk.Button
 
     # Status bar
     status_var:tk.StringVar
@@ -556,16 +554,6 @@ class MainWindow(object):
         self.follow_button.grid(column=0, row=0, sticky=tk.W+tk.E)
         # self.center_on_aircraft_button.grid(column=0, row=1, sticky=tk.W+tk.E)
         self.center_on_aircraft_input.grid(column=0, row=1, sticky=tk.W+tk.E)
-        # Settings, about etc.
-        self.others_frame = ttk.Frame(self.toolbar_frame, padding=PADDING)
-        self.others_frame.columnconfigure(0, weight=1)
-        self.others_frame.pack(fill=tk.X)
-        self.settings_button = ttk.Button(
-            self.others_frame,
-            text=_('Settings'),
-            command=lambda: AdvancedSettingsWindow(self.window, main_window=self),
-        )
-        self.settings_button.grid(column=0, row=0, sticky=tk.W+tk.E)
 
         # Status bar
         self.status_var = tk.StringVar(self.window, _('Welcome to Útil paisagem'))

@@ -189,7 +189,7 @@ class AdvancedSettingsWindow(object):
 
         # GUI
         self.window = tk.Toplevel(master, *args, **kwargs)
-        self.window.title(_('Útil paisagem settings'))
+        self.window.title(_('Útil paisagem advanced settings'))
         self.window.protocol('WM_DELETE_WINDOW', lambda: self.cancel())
         self.window.columnconfigure(0, weight=10, pad=PADDING)
         self.window.rowconfigure(0, weight=10, pad=PADDING)
