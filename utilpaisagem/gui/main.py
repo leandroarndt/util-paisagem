@@ -23,7 +23,7 @@ from utilpaisagem.scenery.tile import Tile
 from utilpaisagem.gui.agents import Follower, UpstreamReader, Downloader
 from utilpaisagem.gui.common import format_status, validate_float, validate_int, QUIT, PADDING, LOCALE
 from utilpaisagem.gui.settings import Settings
-from utilpaisagem.gui.settings_window import SettingsWindow
+from utilpaisagem.gui.settings_window import AdvancedSettingsWindow
 from utilpaisagem.gui.state import State
 from utilpaisagem.gui.tile_manager import TileManager, TileColors
 from utilpaisagem.gui.upgrader import Upgrader
@@ -62,6 +62,7 @@ class MainWindow(object):
     tile_menu:tk.Menu
     region_menu:tk.Menu
     route_menu:tk.Menu
+    config_menu:tk.Menu
     help_menu:tk.Menu
 
     # Map
@@ -191,11 +192,6 @@ class MainWindow(object):
             label=_('Paste coordinates'),
             command=self.paste_coordinates,
         )
-        self.edit_menu.add_separator()
-        self.edit_menu.add_command(
-            label=_('Settings'),
-            command=lambda: SettingsWindow(self.window, main_window=self),
-        )
         self.tile_menu = tk.Menu(self.menu)
         self.tile_menu.add_command(
             label=_('Download tile'),
@@ -263,6 +259,11 @@ class MainWindow(object):
             label=_('Delete route scenery'),
             command=self.delete_route,
         )
+        self.settings_menu = tk.Menu(self.menu)
+        self.settings_menu.add_command(
+            label=_('Advanced settings'),
+            command=lambda: AdvancedSettingsWindow(self.window, main_window=self),
+        )
         self.help_menu = tk.Menu(self.menu)
         self.help_menu.add_command(
             label=_('Online manual'),
@@ -311,6 +312,10 @@ class MainWindow(object):
         self.menu.add_cascade(
             label=_('Route'),
             menu=self.route_menu,
+        )
+        self.menu.add_cascade(
+            label=_('Settings'),
+            menu=self.settings_menu,
         )
         self.menu.add_cascade(
             label=_('Help'),
@@ -558,7 +563,7 @@ class MainWindow(object):
         self.settings_button = ttk.Button(
             self.others_frame,
             text=_('Settings'),
-            command=lambda: SettingsWindow(self.window, main_window=self),
+            command=lambda: AdvancedSettingsWindow(self.window, main_window=self),
         )
         self.settings_button.grid(column=0, row=0, sticky=tk.W+tk.E)
 

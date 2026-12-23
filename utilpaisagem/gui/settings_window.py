@@ -32,7 +32,7 @@ class Distance(ttk.Frame):
         self.columnconfigure(2, pad=PADDING)
         self.toggle = ttk.Checkbutton(
             master,
-            text=_('{res} m/px range:').format(
+            text=_('{res} m/px. Range:').format(
                 res=format_decimal(Decimal(RESOLUTIONS[resolution]).quantize(Decimal('1.00')), locale=LOCALE)
             ),
             variable=self.status,
@@ -67,7 +67,7 @@ class Distance(ttk.Frame):
         else:
             self.distance_entry.config(state='disable')
 
-class SettingsWindow(object):
+class AdvancedSettingsWindow(object):
     # Útil paisagem things
     settings:Settings
     sizes:List
@@ -126,8 +126,8 @@ class SettingsWindow(object):
     tiles_var:tk.IntVar
     tiles_input:ttk.Spinbox
     resolution_var:tk.IntVar
-    resolution_label:ttk.Label
-    resolution_entry:ttk.Combobox
+    size_label:ttk.Label
+    size_entry:ttk.Combobox
     image_format_var:tk.StringVar
     image_format_label:ttk.Label
     image_format_entry:ttk.Combobox
@@ -419,8 +419,8 @@ class SettingsWindow(object):
             self.download_frame,
             self.format_size(self.settings.download_res),
         )
-        self.resolution_label = ttk.Label(self.download_frame, text=_('Download size:'))
-        self.resolution_entry = ttk.Combobox(
+        self.size_label = ttk.Label(self.download_frame, text=_('Divide images with more than'))
+        self.size_entry = ttk.Combobox(
             self.download_frame,
             values=self.sizes,
             textvariable=self.resolution_var,
@@ -466,8 +466,8 @@ class SettingsWindow(object):
         self.radius_label.grid(column=0, row=0, sticky=tk.E)
         self.radius_input.grid(column=1, row=0, sticky=tk.W+tk.E)
         self.radius_km_label.grid(column=2, row=0, sticky=tk.W)
-        self.resolution_label.grid(column=0, row=1, sticky=tk.E)
-        self.resolution_entry.grid(column=1, row=1, sticky=tk.W+tk.E)
+        self.size_label.grid(column=0, row=1, sticky=tk.E)
+        self.size_entry.grid(column=1, row=1, sticky=tk.W+tk.E)
         self.image_format_label.grid(column=0, row=2, sticky=tk.E)
         self.image_format_entry.grid(column=1, row=2, sticky=tk.W+tk.E)
         self.tiles_label.grid(column=0, row=3, sticky=tk.E)
