@@ -67,7 +67,311 @@ class Distance(ttk.Frame):
         else:
             self.distance_entry.config(state='disable')
 
-class AdvancedSettingsWindow(object):
+class SettingsWindow(object):
+    settings:Settings
+    main_window:tk.Toplevel
+    window:tk.TopLevel
+
+    def __init__(self, master:tk.Toplevel, main_window:MainWindow, *args, **kwargs):
+        self.settings = Settings()
+        self.main_window = main_window
+        self.window = tk.Toplevel(master, *args, **kwargs)
+
+        # Vars
+        self.orthophotos_var = tk.StringVar(self.window, value=self.settings.orthophotos_folder)
+        self.fg_options_var = tk.StringVar(self.window, value='')
+        self.host_var = tk.StringVar(self.window, value=self.settings.host)
+        self.port_var = tk.IntVar(self.window, value=self.settings.port)
+        self.orthophotos_var = tk.StringVar(
+            self.window,
+            value=str(Path(self.settings.orthophotos_folder).parent),
+        )
+
+        self.port_var.trace_add('write', self.update_options)
+        self.orthophotos_var.trace_add('write', self.update_options)
+
+    def update_options(self, *args, **kwargs):
+        self.fg_options_var.set(
+            _('''Start FlightGear with the following parameters:
+            --telnet={port}
+            --fg-scenery={scenery_path}''').format(
+                port=self.port_var.get(),
+                scenery_path=self.orthophotos_var.get(),
+            )
+        )
+
+    def choose_fgdata_dir(self):
+        path = tk.filedialog.askdirectory(
+            parent=self.window,
+            title=_('Choose FlightGear data directory'),
+            initialdir=self.settings.fgdata_folder,
+        )
+        if path and Path(path).is_dir():
+            self.fg_path_var.set(path)
+
+    def choose_orthophotos_dir(self):
+        path = tk.filedialog.askdirectory(
+            parent=self.window,
+            title=_('Choose directory for photoscenery'),
+            initialdir=self.orthophotos_var.get(),
+        )
+        if not path:
+            return
+        path = Path(path)
+        path = path.expanduser()
+        if (path / 'Orthophotos').is_dir():
+            self.orthophotos_var.set(path)
+            return
+        if path.name == 'Orthophotos':
+            self.orthophotos_var.set(path.parent)
+            return
+        if path.name.lower() == 'orthophotos':
+            path = path.rename(path.parent / 'Orthophotos')
+            self.orthophotos_var.set(path.parent)
+            return
+        for item in path.iterdir():
+            if item.is_dir() and item.name.lower() == 'orthophotos':
+                item.rename(item.parent / 'Orthophotos')
+                return
+        (path / 'Orthophotos').mkdir()
+        self.orthophotos_var.set(path)
+    
+    def cancel(self):
+        self.settings.reload()
+        self.window.destroy()
+
+    def apply(self):
+        raise NotImplementedError('Settings window should implement an "apply" method')
+
+    def apply_and_close(self):
+        self.apply()
+        self.settings.save()
+        self.window.destroy()
+
+class BasicSettingsWindow(SettingsWindow):
+    settings_frame:ttk.Frame
+    path_frame:ttk.LabelFrame
+    fg_path_name:ttk.Label
+    fg_path_var:tk.StringVar
+    fg_path_label:ttk.Label
+    fg_path_button:ttk.Button
+    orthophotos_name:ttk.Label
+    orthophotos_label:ttk.Label
+    orthophotos_button:ttk.Button
+    connection_frame:ttk.LabelFrame
+    host_var:tk.StringVar
+    host_label:ttk.Label
+    host_input:ttk.Entry
+    port_label:ttk.Label
+    port_input:ttk.Entry
+    image_service_frame:ttk.LabelFrame
+    image_service_var:tk.StringVar
+    image_service_label:ttk.Label
+    image_service_entry:ttk.Combobox
+    image_service_description_var:tk.StringVar
+    image_service_description_label:ttk.Label
+    image_service_area_var:tk.StringVar
+    image_service_area_label:ttk.Label
+    image_service_license_var:tk.StringVar
+    image_service_license_label:ttk.Label
+    fg_options_frame:ttk.Labelframe
+    fg_options_var:tk.StringVar
+    fg_options_label:ttk.Label
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Window
+        self.window.title(_('Útil paisagem basic settings'))
+        self.window.protocol('WM_DELETE_WINDOW', lambda: self.cancel())
+        self.window.columnconfigure(0, weight=10, pad=PADDING)
+        self.window.rowconfigure(0, weight=10, pad=PADDING)
+        self.window.rowconfigure(1, pad=PADDING)
+        self.window.rowconfigure(2, pad=PADDING)
+        self.window.rowconfigure(3, pad=PADDING)
+
+        # Settings
+        self.settings_frame = ttk.Frame(self.window, padding=PADDING)
+        self.settings_frame.columnconfigure(0, weight=10)
+        # Paths
+        self.path_frame = ttk.LabelFrame(self.settings_frame, text=_('Paths'), padding=PADDING)
+        self.path_frame.columnconfigure(1, weight=10)
+        self.fg_path_var = tk.StringVar(self.path_frame, value=self.settings.fgdata_folder)
+        self.fg_path_name = ttk.Label(
+            self.path_frame,
+            text=_('Path to FlightGear data folder:'),
+            justify=tk.RIGHT,
+        )
+        self.fg_path_label = ttk.Label(
+            self.path_frame,
+            textvariable=self.fg_path_var,
+            justify=tk.LEFT,
+            font=tk.font.Font(slant='italic'),
+        )
+        self.fg_path_button = ttk.Button(
+            self.path_frame,
+            text=_('Choose folder'),
+            command=self.choose_fgdata_dir,
+        )
+        self.orthophotos_var = tk.StringVar(
+            self.path_frame,
+            value=str(Path(self.settings.orthophotos_folder).parent),
+        )
+        self.orthophotos_name = ttk.Label(
+            self.path_frame,
+            text=_('Path to scenery imagery:'),
+            justify=tk.RIGHT,
+        )
+        self.orthophotos_label = ttk.Label(
+            self.path_frame,
+            textvariable=self.orthophotos_var,
+            justify=tk.LEFT,
+            font=tk.font.Font(slant='italic'),
+        )
+        self.orthophotos_button = ttk.Button(
+            master=self.path_frame,
+            text=_('Choose folder'),
+            command=self.choose_orthophotos_dir,
+        )
+        self.fg_path_name.grid(column=0, row=0, sticky=tk.E)
+        self.fg_path_label.grid(column=1, row=0, sticky=tk.W)
+        self.fg_path_button.grid(column=2, row=0, sticky=tk.E)
+        self.orthophotos_name.grid(column=0, row=1, sticky=tk.E)
+        self.orthophotos_label.grid(column=1, row=1, sticky=tk.W)
+        self.orthophotos_button.grid(column=2, row=1, sticky=tk.E)
+        self.fg_options_frame = ttk.LabelFrame(
+            self.settings_frame,
+            text=_('FlightGear launch options'),
+            padding=PADDING,
+        )
+        self.fg_options_frame.columnconfigure(0, weight=10)
+        self.fg_options_var = tk.StringVar(
+            self.fg_options_frame,
+            value=''
+        )
+        self.fg_options_label = ttk.Label(
+            self.fg_options_frame,
+            textvariable=self.fg_options_var,
+        )
+        self.fg_options_label.grid(column=0, row=0, sticky=tk.W)
+        # Connection
+        self.connection_frame = ttk.Labelframe(
+            self.settings_frame,
+            text=_('FlightGear connection'),
+            padding=PADDING
+        )
+        self.host_var = tk.StringVar(self.connection_frame, value=self.settings.host)
+        self.host_label = ttk.Label(self.connection_frame, text=_('Host:'))
+        self.host_input = ttk.Entry(self.connection_frame, textvariable=self.host_var)
+        self.port_var = tk.IntVar(self.connection_frame, value=self.settings.port)
+        self.port_label = ttk.Label(self.connection_frame, text=_('Port:'))
+        self.port_input = ttk.Entry(self.connection_frame, textvariable=self.port_var)
+        self.host_label.grid(column=0, row=0, sticky=tk.E)
+        self.host_input.grid(column=1, row=0, sticky=tk.W)
+        self.port_label.grid(column=0, row=1, sticky=tk.E)
+        self.port_input.grid(column=1, row=1, sticky=tk.W)
+
+        # Image services
+        self.image_service_frame = ttk.LabelFrame(
+            self.settings_frame,
+            text=_('Image service')
+        )
+        self.image_service_frame.columnconfigure(0, weight=0)
+        self.image_service_frame.columnconfigure(1, weight=10)
+        self.image_service_var = tk.StringVar(
+            self.image_service_frame,
+            value=self.settings.image_service
+        )
+        self.image_service_var.trace_add('write', self.change_image_service)
+        self.image_service_label = ttk.Label(
+            self.image_service_frame,
+            text=_('Image service:')
+        )
+        self.image_service_entry = ttk.Combobox(
+            self.image_service_frame,
+            values=list(IMAGE_SERVICES.keys()),
+            textvariable=self.image_service_var,
+        )
+        self.image_service_description_var = tk.StringVar(
+            self.image_service_frame,
+            value=IMAGE_SERVICES[self.settings.image_service].description,
+        )
+        self.image_service_description_label = ttk.Label(
+            self.image_service_frame,
+            textvariable=self.image_service_description_var,
+        )
+        self.image_service_area_var = tk.StringVar(
+            self.image_service_frame,
+            value=_('Availability area: {area}').format(
+                area=IMAGE_SERVICES[self.settings.image_service].availability_area
+            )
+        )
+        self.image_service_area_label = ttk.Label(
+            self.image_service_frame,
+            textvariable=self.image_service_area_var,
+        )
+        self.image_service_license_var = tk.StringVar(
+            self.image_service_frame,
+            value=_('Image service license at {link}').format(
+                link=IMAGE_SERVICES[self.settings.image_service].license_link
+            ),
+        )
+        self.image_service_license_label = ttk.Label(
+            self.image_service_frame,
+            textvariable=self.image_service_license_var,
+            cursor='hand2'
+        )
+        self.image_service_license_label.bind('<Button-1>', lambda e: webbrowser.open(
+            IMAGE_SERVICES[self.image_service_var.get()].license_link
+        ))
+        self.image_service_label.grid(column=0, row=0, sticky=tk.E)
+        self.image_service_entry.grid(column=1, row=0, sticky=tk.W)
+        self.image_service_description_label.grid(column=0, row=1, columnspan=2, sticky=tk.W)
+        self.image_service_area_label.grid(column=0, row=2, columnspan=2, sticky=tk.W)
+        self.image_service_license_label.grid(column=0, row=3, columnspan=2, sticky=tk.W)
+
+        # Put everything together
+        self.path_frame.grid(column=0, row=0, sticky=tk.W+tk.E)
+        self.connection_frame.grid(column=0, row=1, sticky=tk.W+tk.E)
+        self.image_service_frame.grid(column=0, row=2, sticky=tk.W+tk.E)
+        self.fg_options_frame.grid(column=0, row=3, sticky=tk.W+tk.E)
+        self.settings_frame.grid(column=0, row=0, columnspan=4, sticky=tk.N+tk.E+tk.S+tk.W)
+
+        # Buttons
+        self.buttons_frame = ttk.Frame(self.window, padding=PADDING)
+        self.cancel_button = ttk.Button(
+            self.buttons_frame,
+            text=_('Cancel'),
+            command=self.cancel,
+        )
+        self.apply_button = ttk.Button(
+            self.buttons_frame,
+            text=_('Apply'),
+            command=self.apply,
+        )
+        self.ok_button = ttk.Button(
+            self.buttons_frame,
+            text=_('Ok'),
+            command=self.apply_and_close,
+        )
+        self.cancel_button.grid(column=0, row=0)
+        self.apply_button.grid(column=1, row=0)
+        self.ok_button.grid(column=2, row=0)
+        # Place frames
+        self.buttons_frame.grid(column=0, row=3, sticky=tk.E)
+
+        self.update_options()
+
+    def change_image_service(self, *args, **kwargs):
+        self.image_service_description_var.set(IMAGE_SERVICES[self.image_service_var.get()].description)
+        self.image_service_area_var.set(_('Availability area: {area}').format(
+            area=IMAGE_SERVICES[self.image_service_var.get()].availability_area
+        ))
+        self.image_service_license_var.set(_('Image service license at {link}').format(
+            link=IMAGE_SERVICES[self.image_service_var.get()].license_link,
+        ))
+
+class AdvancedSettingsWindow(SettingsWindow):
     # Útil paisagem things
     settings:Settings
     sizes:List
@@ -179,16 +483,13 @@ class AdvancedSettingsWindow(object):
     apply_button:ttk.Button
     cancel_button:ttk.Button
 
-    def __init__(self, master, main_window, *args, **kwargs):
-        # Útil paisagem things
-        self.main_window = main_window
-        self.settings = Settings()
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
         self.sizes = []
         for r in RESOLUTIONS.keys():
             self.sizes.append(self.format_size(r))
 
         # GUI
-        self.window = tk.Toplevel(master, *args, **kwargs)
         self.window.title(_('Útil paisagem advanced settings'))
         self.window.protocol('WM_DELETE_WINDOW', lambda: self.cancel())
         self.window.columnconfigure(0, weight=10, pad=PADDING)
@@ -222,10 +523,7 @@ class AdvancedSettingsWindow(object):
             text=_('Choose folder'),
             command=self.choose_fgdata_dir,
         )
-        self.orthophotos_var = tk.StringVar(
-            self.path_frame,
-            value=str(Path(self.settings.orthophotos_folder).parent),
-        )
+
         self.orthophotos_name = ttk.Label(
             self.path_frame,
             text=_('Path to scenery imagery:'),
@@ -272,7 +570,6 @@ class AdvancedSettingsWindow(object):
         self.host_var = tk.StringVar(self.connection_frame, value=self.settings.host)
         self.host_label = ttk.Label(self.connection_frame, text=_('Host:'))
         self.host_input = ttk.Entry(self.connection_frame, textvariable=self.host_var)
-        self.port_var = tk.IntVar(self.connection_frame, value=self.settings.port)
         self.port_label = ttk.Label(self.connection_frame, text=_('Port:'))
         self.port_input = ttk.Entry(self.connection_frame, textvariable=self.port_var)
         self.interval_var = tk.IntVar(
@@ -683,52 +980,6 @@ class AdvancedSettingsWindow(object):
         """Returns the exponent of a download size readable string."""
         return int(math.log2(int(formatted.split()[0])))
 
-    def choose_fgdata_dir(self):
-        path = tk.filedialog.askdirectory(
-            parent=self.window,
-            title=_('Choose FlightGear data directory'),
-            initialdir=self.settings.fgdata_folder,
-        )
-        if path and Path(path).is_dir():
-            self.fg_path_var.set(path)
-
-    def choose_orthophotos_dir(self):
-        path = tk.filedialog.askdirectory(
-            parent=self.window,
-            title=_('Choose directory for photoscenery'),
-            initialdir=self.orthophotos_var.get(),
-        )
-        if not path:
-            return
-        path = Path(path)
-        path = path.expanduser()
-        # if Path(path).is_dir():
-        #     if path.name.lower() != 'orthophotos': # Invalid path
-        #         tk.messagebox.showerror(
-        #             title=_('Invalid folder'),
-        #             message=_('Please choose a folder named "Orthophotos".')
-        #         )
-        #         return
-        #     if path.name != 'Orthophotos': # Normalize
-        #         path = path.rename(path.parent / 'Orthophotos')
-        #     self.orthophotos_var.set(path)
-        if (path / 'Orthophotos').is_dir():
-            self.orthophotos_var.set(path)
-            return
-        if path.name == 'Orthophotos':
-            self.orthophotos_var.set(path.parent)
-            return
-        if path.name.lower() == 'orthophotos':
-            path = path.rename(path.parent / 'Orthophotos')
-            self.orthophotos_var.set(path.parent)
-            return
-        for item in path.iterdir():
-            if item.is_dir() and item.name.lower() == 'orthophotos':
-                item.rename(item.parent / 'Orthophotos')
-                return
-        (path / 'Orthophotos').mkdir()
-        self.orthophotos_var.set(path)
-
     def change_image_service(self, *args, **kwargs):
         self.image_service_description_var.set(IMAGE_SERVICES[self.image_service_var.get()].description)
         self.image_service_area_var.set(_('Availability area: {area}').format(
@@ -737,10 +988,6 @@ class AdvancedSettingsWindow(object):
         self.image_service_license_var.set(_('Image service license at {link}').format(
             link=IMAGE_SERVICES[self.image_service_var.get()].license_link,
         ))
-
-    def cancel(self):
-        self.settings.reload()
-        self.window.destroy()
 
     def apply(self):
         self.settings.fgdata_folder = self.fg_path_var.get()
@@ -863,8 +1110,3 @@ class AdvancedSettingsWindow(object):
             self.settings.fill_tiles = self.fill_tiles_var.get()
             self.main_window.tile_manager.tiles_update_fill()
         self.settings.download_translations = self.translations_var.get()
-    
-    def apply_and_close(self):
-        self.apply()
-        self.settings.save()
-        self.window.destroy()

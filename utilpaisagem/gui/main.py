@@ -23,7 +23,7 @@ from utilpaisagem.scenery.tile import Tile
 from utilpaisagem.gui.agents import Follower, UpstreamReader, Downloader
 from utilpaisagem.gui.common import format_status, validate_float, validate_int, QUIT, PADDING, LOCALE
 from utilpaisagem.gui.settings import Settings
-from utilpaisagem.gui.settings_window import AdvancedSettingsWindow
+from utilpaisagem.gui.settings_window import BasicSettingsWindow, AdvancedSettingsWindow
 from utilpaisagem.gui.state import State
 from utilpaisagem.gui.tile_manager import TileManager, TileColors
 from utilpaisagem.gui.upgrader import Upgrader
@@ -258,6 +258,10 @@ class MainWindow(object):
             command=self.delete_route,
         )
         self.settings_menu = tk.Menu(self.menu)
+        self.settings_menu.add_command(
+            label=_('Basic settings'),
+            command=lambda: BasicSettingsWindow(self.window, main_window=self)
+        )
         self.settings_menu.add_command(
             label=_('Advanced settings'),
             command=lambda: AdvancedSettingsWindow(self.window, main_window=self),
