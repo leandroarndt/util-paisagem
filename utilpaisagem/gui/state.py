@@ -26,12 +26,18 @@ class State(object):
     last_route_dir:Path = os.path.expanduser('~')
     window_width:int = 1200
     window_height:int = 650
+    map_lat:float = 0.0
+    map_lon:float = 0.0
+    map_zoom:int = 0
         
     _key_section = {
         'center_aircraft': _Sections.BEHAVIOR.value,
         'last_route_dir': _Sections.PATHS.value,
         'window_width': _Sections.UI.value,
         'window_height': _Sections.UI.value,
+        'map_lat': _Sections.UI.value,
+        'map_lon': _Sections.UI.value,
+        'map_zoom': _Sections.UI.value,
     }
 
     def __getattribute__(self, name):
