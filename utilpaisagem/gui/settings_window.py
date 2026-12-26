@@ -87,8 +87,12 @@ class SettingsWindow(object):
             value=str(Path(self.settings.orthophotos_folder).parent),
         )
 
+        # Trace FG options
         self.port_var.trace_add('write', self.update_options)
         self.orthophotos_var.trace_add('write', self.update_options)
+
+        # Bind Esc to Cancel
+        self.window.bind('<Escape>', self.cancel)
 
     def update_options(self, *args, **kwargs):
         self.fg_options_var.set(
@@ -136,7 +140,7 @@ class SettingsWindow(object):
         (path / 'Orthophotos').mkdir()
         self.orthophotos_var.set(path)
     
-    def cancel(self):
+    def cancel(self, *args, **kwargs):
         self.settings.reload()
         self.window.destroy()
 
