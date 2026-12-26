@@ -377,16 +377,16 @@ class MainWindow(object):
         # Coordinates
         self.coordinates_frame = ttk.Frame(self.toolbar_frame, padding=PADDING)
         self.coordinates_frame.pack(fill=tk.X)
-        self.index_var = tk.StringVar(self.coordinates_frame)
-        self.index = Tile.coordinates_to_index(lat=0, lon=0)
+        self.index = Tile.coordinates_to_index(self.state.map_lat, self.state.map_lon)
+        self.index_var = tk.StringVar(self.coordinates_frame, value=str(self.index))
         self.index_label = ttk.Label(self.coordinates_frame, text=_('Tile index:'))
         self.index_input = ttk.Entry(
             self.coordinates_frame,
             textvariable=self.index_var,
             justify=tk.LEFT,
         )
-        self.lat_var = tk.StringVar(self.coordinates_frame, value=format_decimal(0.0, locale=LOCALE))
-        self.lat = 0.0
+        self.lat_var = tk.StringVar(self.coordinates_frame, value=format_decimal(self.state.map_lat, locale=LOCALE))
+        self.lat = self.state.map_lat
         self.lat_label = ttk.Label(self.coordinates_frame, text=_('Latitude:'))
         self.lat_input = ttk.Entry(
             self.coordinates_frame,
@@ -394,8 +394,8 @@ class MainWindow(object):
             justify=tk.LEFT,
             name='lat'
         )
-        self.lon_var = tk.StringVar(self.coordinates_frame, value=format_decimal(0.0, locale=LOCALE))
-        self.lon = 0.0
+        self.lon_var = tk.StringVar(self.coordinates_frame, value=format_decimal(self.state.map_lon, locale=LOCALE))
+        self.lon = self.state.map_lon
         self.lon_label = ttk.Label(self.coordinates_frame, text=_('Longitude:'))
         self.lon_input = ttk.Entry(
             self.coordinates_frame,
@@ -439,10 +439,12 @@ class MainWindow(object):
         self.protect_tile_button.grid(column=0, row=4, sticky=tk.W+tk.E)
         self.protect_region_button.grid(column=1, row=4, sticky=tk.W+tk.E)
         self.add_waypoint_button.grid(column=0, row=6, columnspan=2, sticky=tk.W+tk.E)
-        self.index_var.set(Tile.coordinates_to_index(lat=0, lon=0))
         self.index_input.bind('<FocusOut>', lambda *args, **kwargs: self.int_input_focus_out('index', *args, **kwargs))
+        self.index_input.bind('<Return>', lambda *args, **kwargs: self.int_input_focus_out('index', *args, **kwargs))
         self.lat_input.bind('<FocusOut>', lambda *args, **kwargs: self.float_input_focus_out('lat', *args, **kwargs))
+        self.lat_input.bind('<Return>', lambda *args, **kwargs: self.float_input_focus_out('lat', *args, **kwargs))
         self.lon_input.bind('<FocusOut>', lambda *args, **kwargs: self.float_input_focus_out('lon', *args, **kwargs))
+        self.lon_input.bind('<Return>', lambda *args, **kwargs: self.float_input_focus_out('lon', *args, **kwargs))
         # Waypoints list
         self.current_waypoint = -1
         self.waypoints_var = tk.Variable(value=self.waypoints)
