@@ -80,12 +80,13 @@ class ImageService(object):
                             with open(world_data_dir / 'GRAY_HR_SR_W.sha', 'w') as sha_file:
                                 sha_file.write(sha256)
                             for instance in ImageService._instances:
-                                try:
-                                    instance.world_image = cv2.imread(world_data_dir / 'GRAY_HR_SR_W.tif')
-                                    instance.degree_step = instance.world_image.shape[0] / 180
-                                except AttributeError:
-                                    print(_('Could not load world data. Will retry next time.'))
-                                    (world_data_dir / 'GRAY_HR_SR_W.sha', 'w').unlink()
+                                if not hasattr(instance, 'degree_step'):
+                                    try:
+                                        instance.world_image = cv2.imread(world_data_dir / 'GRAY_HR_SR_W.tif')
+                                        instance.degree_step = instance.world_image.shape[0] / 180
+                                    except AttributeError:
+                                        print(_('Could not load world data. Will retry next time.'))
+                                        (world_data_dir / 'GRAY_HR_SR_W.sha', 'w').unlink()
                             print(_('World data has been set up and loaded.'))
                         else:
                             print(f'{hashlib.file_digest(temp_file, 'sha256').hexdigest()} != {sha256}')
@@ -97,6 +98,13 @@ class ImageService(object):
         except (ForbiddenError, NotFoundError) as e:
             print(_('Could not retrieve world data due to Github error:'), e)
             ImageService._downloading = False
+            if (world_data_dir / 'GRAY_HR_SR_W.tif').exists():
+                for instance in ImageService._instances:
+                    if not hasattr(instance, 'degree_step'):
+                        instance.world_image = cv2.imread(world_data_dir / 'GRAY_HR_SR_W.tif')
+                        instance.degree_step = instance.world_image.shape[0] / 180
+                        print(_('Loaded previously downloaded world data for {name}.').format(name=instance.name))
+                return
             return
         sha256 = contents.decoded.decode('UTF-8').split('sha256:')[1].split('\n')[0]
         if (world_data_dir / 'GRAY_HR_SR_W.tif').exists() and \
