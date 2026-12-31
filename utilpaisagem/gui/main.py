@@ -545,15 +545,6 @@ class MainWindow(object):
             command=self.toggle_center_on_aircraft,
             variable=self.center_on_aircraft_var,
         )
-        # self.center_on_aircraft_button = ttk.Button(
-        #     self.follow_frame,
-        #     text=_('Center on aircraft'),
-        #     command=self.center_on_aircraft,
-        # )
-        # self.center_on_aircraft_tip = Hovertip(
-        #     self.center_on_aircraft_button,
-        #     text=_('Center map on aircraft.')
-        # )
         self.follow_button.grid(column=0, row=0, sticky=tk.W+tk.E)
         # self.center_on_aircraft_button.grid(column=0, row=1, sticky=tk.W+tk.E)
         self.center_on_aircraft_input.grid(column=0, row=1, sticky=tk.W+tk.E)

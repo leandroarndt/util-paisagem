@@ -1,13 +1,16 @@
 from typing import MutableMapping
-import numpy, cv2, math
+import numpy, cv2, math, hashlib, requests, tempfile, shutil
 from pathlib import Path
 from urllib import request
 from numbers import Number
 from collections import OrderedDict
+from threading import Thread
+from github3 import GitHub
+from github3.exceptions import NotFoundError, ForbiddenError
 from urllib.error import URLError, ContentTooShortError
 from utilpaisagem.scenery.common import Coordinates, DOWNLOAD_RES, MIN_RES
 from utilpaisagem.gui.settings import Settings
-from utilpaisagem.app_info import resources_path
+from utilpaisagem.app_info import resources_path, world_data_dir
 
 class ImageService(object):
     """
@@ -27,12 +30,14 @@ class ImageService(object):
     world_image:numpy.ndarray
     degree_step:float
     settings:Settings
+    _instances:list = []
+    _downloading:bool = False
     OCEAN = numpy.array([106, 106, 106]) # Ocean color
 
     def __init__(self, *args, **kwargs):
         self.settings = Settings()
-        self.world_image = cv2.imread(resources_path / 'world_data' / 'GRAY_HR_SR_W.tif')
-        self.degree_step = self.world_image.shape[0] / 180
+        self._register(self)
+        self._load_data()
 
     def __gt__(self, other):
         return self.name > other.name
@@ -48,6 +53,67 @@ class ImageService(object):
     
     def __lt__(self, other):
         return self.name < other.name
+
+    @staticmethod
+    def _register(instance):
+        ImageService._instances.append(instance)
+
+    @staticmethod
+    def _load_data():
+        def download_data():
+            nonlocal contents
+            ImageService._downloading = True
+            r = requests.get(contents.html_url.replace('blob', 'raw/refs/heads'))
+            if r.status_code == 200:
+                with tempfile.TemporaryDirectory(prefix='utilpaisagem-') as temp_dir:
+                    file_path = Path(temp_dir) / 'GRAY_HR_SR_W.tif'
+                    with open(file_path, 'wb') as temp_file:
+                        temp_file.write(r.content)
+                    with open(file_path, 'rb') as temp_file:
+                        if hashlib.file_digest(temp_file, 'sha256').hexdigest() == sha256:
+                            if not world_data_dir.exists():
+                                world_data_dir.mkdir(parents=True)
+                            # shutil.copyfile(file_path, world_data_dir / 'GRAY_HR_SR_W.tif')
+                            with open(world_data_dir / 'GRAY_HR_SR_W.tif', 'wb') as dest_file:
+                                temp_file.seek(0)
+                                dest_file.write(temp_file.read())
+                            with open(world_data_dir / 'GRAY_HR_SR_W.sha', 'w') as sha_file:
+                                sha_file.write(sha256)
+                            for instance in ImageService._instances:
+                                try:
+                                    instance.world_image = cv2.imread(world_data_dir / 'GRAY_HR_SR_W.tif')
+                                    instance.degree_step = instance.world_image.shape[0] / 180
+                                except AttributeError:
+                                    print(_('Could not load world data. Will retry next time.'))
+                                    (world_data_dir / 'GRAY_HR_SR_W.sha', 'w').unlink()
+                            print(_('World data has been set up and loaded.'))
+                        else:
+                            print(f'{hashlib.file_digest(temp_file, 'sha256').hexdigest()} != {sha256}')
+
+
+        try:
+            repository = GitHub().repository('leandroarndt', 'util-paisagem-resources')
+            contents = repository.file_contents('resources/world_data/GRAY_HR_SR_W.tif')
+        except (ForbiddenError, NotFoundError) as e:
+            print(_('Could not retrieve world data due to Github error:'), e)
+            ImageService._downloading = False
+            return
+        sha256 = contents.decoded.decode('UTF-8').split('sha256:')[1].split('\n')[0]
+        if (world_data_dir / 'GRAY_HR_SR_W.tif').exists() and \
+            (world_data_dir / 'GRAY_HR_SR_W.sha').exists():
+            with open(world_data_dir / 'GRAY_HR_SR_W.sha') as sha_file:
+                if sha256 == sha_file.read():
+                    for instance in ImageService._instances:
+                        instance.world_image = cv2.imread(world_data_dir / 'GRAY_HR_SR_W.tif')
+                        instance.degree_step = instance.world_image.shape[0] / 180
+                    print(_('Loaded world data for {name}.').format(name=instance.name))
+                    return
+                if not ImageService._downloading:
+                    print(_('More recent world data exists. Downloading...'))
+        elif not ImageService._downloading:
+            print(_('Downloading world data...'))
+        thread = Thread(target=download_data)
+        thread.start()
 
     def _get_url(self, coordinates:Coordinates, width:int, height:int):
         """
@@ -81,12 +147,14 @@ class ImageService(object):
         """
         if self.settings.download_ocean:
             return True
-        pixel_top = math.floor((-coordinates.lat_top + 90) * self.degree_step)
-        pixel_bottom = math.ceil((-coordinates.lat_bottom + 90) * self.degree_step)
-        pixel_left = math.floor((coordinates.lon_left + 180) * self.degree_step)
-        pixel_right = math.ceil((coordinates.lon_right + 180) * self.degree_step)
-        return not numpy.all(self.world_image[pixel_top:pixel_bottom,pixel_left:pixel_right] \
-            == ImageService.OCEAN)
+        if hasattr(self, 'degree_step'):
+            pixel_top = math.floor((-coordinates.lat_top + 90) * self.degree_step)
+            pixel_bottom = math.ceil((-coordinates.lat_bottom + 90) * self.degree_step)
+            pixel_left = math.floor((coordinates.lon_left + 180) * self.degree_step)
+            pixel_right = math.ceil((coordinates.lon_right + 180) * self.degree_step)
+            return not numpy.all(self.world_image[pixel_top:pixel_bottom,pixel_left:pixel_right] \
+                == ImageService.OCEAN)
+        return True
 
     def download(self, file:Path, coordinates:Coordinates, height:int):
         """
@@ -125,12 +193,12 @@ class ImageService(object):
 
 class _ArcGIS(ImageService):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
         self.name = 'ArcGIS'
         self.description = _('ArcGIS worldwide service under restrictive license')
         self.license_link = 'https://www.esri.com/en-us/legal/terms/full-master-agreement'
         self.availability_area = _('worldwide')
         self.max_size = 4096
+        super().__init__(*args, **kwargs)
 
     def can_download(self, coordinates:Coordinates):
         if super().can_download(coordinates=coordinates):
@@ -144,11 +212,11 @@ class _ArcGIS(ImageService):
 
 class _PNOA(ImageService):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
         self.name = 'PNOA'
         self.description = _('Plan Nacional de Ortofotografía Aérea by Instituto Geográfico Nacional (CC-BY 4.0)')
         self.license_link = 'https://creativecommons.org/licenses/by/4.0/'
         self.availability_area = _('Spain')
+        super().__init__(*args, **kwargs)
     
     def can_download(self, coordinates:Coordinates) -> bool:
         # https://www.ign.es/wms-inspire/pnoa-ma?Request=GetCapabilities&Service=WMS
@@ -165,11 +233,11 @@ class _PNOA(ImageService):
 
 class _USGS(ImageService):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
         self.name = 'USGS'
         self.description = _('U.S. Geographical Survey (public domain)')
         self.license_link = 'https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits'
         self.availability_area = _('USA')
+        super().__init__(*args, **kwargs)
     
     #TODO: _USGS.can_download()
     # def can_download(self, coordinates:Coordinates) -> bool:
@@ -180,11 +248,11 @@ class _USGS(ImageService):
 
 class _Bayern(ImageService):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
         self.name = 'Geobaisdaten Bayern'
         self.description = _('Kostenfreie Geodaten der Bayerischen Vermessungsverwaltung')
         self.license_link = 'https://creativecommons.org/licenses/by/4.0/deed.de'
         self.availability_area = _('Bavaria (Deutschland)')
+        super().__init__(*args, **kwargs)
 
     #TODO: _Bayern.can_download()
     # def can_download(self, coordinates:Coordinates) -> bool:
