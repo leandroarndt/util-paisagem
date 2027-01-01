@@ -63,7 +63,12 @@ class ImageService(object):
         def download_data():
             nonlocal contents
             ImageService._downloading = True
-            r = requests.get(contents.html_url.replace('blob', 'raw/refs/heads'))
+            try:
+                r = requests.get(contents.html_url.replace('blob', 'raw/refs/heads'))
+            except requests.RequestException as e:
+                print(_('Could not download world data due to connection error:'), e)
+                ImageService._downloading = False
+                return
             if r.status_code == 200:
                 with tempfile.TemporaryDirectory(prefix='utilpaisagem-') as temp_dir:
                     file_path = Path(temp_dir) / 'GRAY_HR_SR_W.tif'
