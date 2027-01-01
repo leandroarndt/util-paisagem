@@ -1,4 +1,4 @@
 ipython
 pympler
-patchelf
+#patchelf
 pyinstaller
