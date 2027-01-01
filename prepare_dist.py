@@ -21,7 +21,8 @@ class File(object):
         }
 
 files = {
-    'extractmessages': File('Útil paisagem', ' release candidate', Path('scripts'), executable=True),
+    'extractmessages.sh': File('Útil paisagem', ' release candidate', Path('scripts'), executable=True),
+    'extractmessages.bat': File('Útil paisagem', ' release candidate', Path('scripts'), executable=True),
     'utilpaisagem.nsi': File('Util paisagem', ' release candidate', Path()),
     'create_rc_appimage.sh': File('Útil paisagem', '_release_candidate', Path('scripts'), executable=True),
 }
